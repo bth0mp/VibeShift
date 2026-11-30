@@ -82,6 +82,33 @@ public static partial class GameLibraries
         }
     }
 
+    /// <summary>
+    /// Riot's games (VALORANT, League of Legends) from the Riot Client's record of where each is installed: the keys
+    /// of "associated_client" in RiotClientInstalls.json. VALORANT's files sit in a "live" folder under the game's
+    /// own, so that last part is dropped and the game is named after its own folder.
+    /// </summary>
+    public static IReadOnlyList<string> ParseRiotInstalls(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("associated_client", out var clients) || clients.ValueKind != JsonValueKind.Object) return [];
+            return clients.EnumerateObject().Select(game => NormalizeDir(game.Name))
+                .Select(dir => string.Equals(Path.GetFileName(dir), "live", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(dir) ?? dir : dir)
+                .Where(dir => dir.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (JsonException)
+        {
+            return []; // not the record we know: the default folder below still finds the games
+        }
+    }
+
+    private static IEnumerable<string> Riot()
+    {
+        var record = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games", "RiotClientInstalls.json");
+        return File.Exists(record) ? ParseRiotInstalls(File.ReadAllText(record)) : [];
+    }
+
     /// <summary>Games the Play button can start: Steam, Epic and the user's own list, most recently played first.</summary>
     public static IReadOnlyList<InstalledGame> InstalledGames(IReadOnlyList<string> myGames)
     {
@@ -117,6 +144,7 @@ public static partial class GameLibraries
         Try(() => roots.AddRange(Gog()));
         Try(() => roots.AddRange(Ubisoft()));
         Try(() => roots.AddRange(BattleNet()));
+        Try(() => roots.AddRange(Riot()));
         Try(() =>
         {
             foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
@@ -124,9 +152,25 @@ public static partial class GameLibraries
                 roots.Add(Path.Combine(d.Name, "Program Files", "EA Games"));
                 roots.Add(Path.Combine(d.Name, "EA Games"));
                 roots.Add(Path.Combine(d.Name, "XboxGames"));
+                roots.Add(Path.Combine(d.Name, "Riot Games")); // where Riot installs unless told otherwise
             }
         });
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string programFiles86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        if (localAppData.Length > 0)
+        {
+            roots.Add(Path.Combine(localAppData, "Roblox"));
+            // Minecraft (Java) runs as javaw.exe from its launcher's own Java folder, not from the launcher's folder:
+            // the Store launcher's, the older installer's, and the oldest's.
+            roots.Add(Path.Combine(localAppData, "Packages", "Microsoft.4297127D64EC6_8wekyb3d8bbwe", "LocalCache", "Local", "runtime"));
+        }
+        if (programFiles86.Length > 0)
+        {
+            roots.Add(Path.Combine(programFiles86, "Roblox"));
+            roots.Add(Path.Combine(programFiles86, "Minecraft Launcher", "runtime"));
+        }
+        if (Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) is { Length: > 0 } roaming)
+            roots.Add(Path.Combine(roaming, ".minecraft", "runtime"));
         string[] system =
         [
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),

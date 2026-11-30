@@ -93,6 +93,40 @@ public class GameTests
             @"C:\Users\bob\AppData\Local", @"C:\Users\bob\AppData\Local\Programs",
         ]));
 
+    [Fact] // 2026-11-30: the Riot Client keeps one record of where each of its games is installed
+    public void Riot_game_folders_come_from_the_Riot_Clients_own_record()
+    {
+        const string record = "{\"associated_client\": {" +
+                              "\"C:/Riot Games/League of Legends/\": \"C:/Riot Games/Riot Client/RiotClientServices.exe\", " +
+                              "\"D:/Games/VALORANT/live/\": \"C:/Riot Games/Riot Client/RiotClientServices.exe\"}, " +
+                              "\"rc_default\": \"C:/Riot Games/Riot Client/RiotClientServices.exe\"}";
+        // VALORANT's files sit in a "live" folder: the game is named after the folder above it
+        Assert.Equal(new[] { @"C:\Riot Games\League of Legends", @"D:\Games\VALORANT" }, GameLibraries.ParseRiotInstalls(record));
+        Assert.Empty(GameLibraries.ParseRiotInstalls("{\"rc_default\": \"x\"}"));
+        Assert.Empty(GameLibraries.ParseRiotInstalls("{\"associated_client\": 5}"));
+        Assert.Empty(GameLibraries.ParseRiotInstalls("not json"));
+    }
+
+    [Theory] // 2026-11-30: Riot, Roblox and Minecraft games are found, and named after the game
+    [InlineData(@"D:\Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe", @"D:\Games\VALORANT", "VALORANT")]
+    [InlineData(@"C:\Riot Games\League of Legends\Game\League of Legends.exe", @"C:\Riot Games", "League of Legends")] // the default folder, on any drive
+    [InlineData(@"C:\Users\bob\AppData\Local\Roblox\Versions\version-1a2b\RobloxPlayerBeta.exe", @"C:\Users\bob\AppData\Local\Roblox", "Roblox")]
+    [InlineData(@"C:\Users\bob\AppData\Local\Packages\Microsoft.4297127D64EC6_8wekyb3d8bbwe\LocalCache\Local\runtime\java-runtime-delta\windows-x64\java-runtime-delta\bin\javaw.exe",
+        @"C:\Users\bob\AppData\Local\Packages\Microsoft.4297127D64EC6_8wekyb3d8bbwe\LocalCache\Local\runtime", "Minecraft")]
+    [InlineData(@"C:\Program Files (x86)\Minecraft Launcher\runtime\jre-legacy\windows-x64\jre-legacy\bin\javaw.exe",
+        @"C:\Program Files (x86)\Minecraft Launcher\runtime", "Minecraft")]
+    public void Riot_Roblox_and_Minecraft_games_are_found_and_named(string path, string root, string name)
+    {
+        Assert.True(GameRules.IsCandidate(path, [root]));
+        Assert.Equal(name, GameRules.DisplayName(path, [root]));
+    }
+
+    [Theory] // ...but not the things beside them: Roblox Studio makes games, and the Riot Client is a store
+    [InlineData(@"C:\Users\bob\AppData\Local\Roblox\Versions\version-1a2b\RobloxStudioBeta.exe", @"C:\Users\bob\AppData\Local\Roblox")]
+    [InlineData(@"C:\Riot Games\Riot Client\UX\RiotClientUxRender.exe", @"C:\Riot Games")]
+    [InlineData(@"C:\Riot Games\Riot Client\RiotClientServices.exe", @"C:\Riot Games")]
+    public void What_sits_beside_those_games_is_not_a_game(string path, string root) => Assert.False(GameRules.IsCandidate(path, [root]));
+
     [Theory] // a store's own window under a library root is not a game
     [InlineData(@"D:\games\Battle.net\Battle.net.exe")]
     [InlineData(@"D:\games\Ubisoft\UbisoftConnect.exe")]

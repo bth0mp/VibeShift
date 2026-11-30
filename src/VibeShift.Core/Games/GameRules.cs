@@ -8,14 +8,14 @@ public static class GameRules
     private static readonly Regex[] ExcludedFiles = Wildcards(
         "steam", "steamwebhelper", "steamservice", "EpicGamesLauncher", "EpicWebHelper", "UnityCrashHandler*",
         "CrashReport*", "*CrashHandler*", "EasyAntiCheat*", "BEService*", "vcredist*", "DXSETUP", "*Setup*",
-        "*Installer*", "wallpaper32", "wallpaper64");
+        "*Installer*", "wallpaper32", "wallpaper64", "RobloxStudio*");
 
     // ponytail: name list of non-game Steam apps (tools, engines, creative apps, desktop companions that run all
     // day); upgrade path is reading the app type from Steam's appinfo.vdf, or a "Not a game" button
     private static readonly Regex[] ExcludedFolders = Wildcards(
         "wallpaper_engine", "Steamworks Shared", "OBS Studio", "Soundpad", "Lossless Scaling", "Blender", "Godot*",
         "RPG Maker*", "GameMaker*", "Aseprite", "Krita", "Substance 3D*", "Pixel Composer", "Bforartists",
-        "Proton*", "Steam Linux Runtime*", "SteamVR", "Bongo*Cat*", "Desktop*Mate*");
+        "Proton*", "Steam Linux Runtime*", "SteamVR", "Bongo*Cat*", "Desktop*Mate*", "Riot Client");
 
     /// <summary>A Steam install folder that holds a tool or creative app rather than a game.</summary>
     public static bool IsNonGameFolder(string folderName) => ExcludedFolders.Any(rx => rx.IsMatch(folderName));
@@ -50,11 +50,16 @@ public static class GameRules
     }
 
     // Library folders holding many games (Steam's common, EA, Xbox); Epic, GOG, Ubisoft and Battle.net roots are each one game's own folder.
-    private static readonly HashSet<string> SharedRoots = new(StringComparer.OrdinalIgnoreCase) { "common", "EA Games", "XboxGames" };
+    private static readonly HashSet<string> SharedRoots = new(StringComparer.OrdinalIgnoreCase) { "common", "EA Games", "XboxGames", "Riot Games" };
+
+    // Minecraft (Java) runs as javaw.exe from its launcher's Java folder, whose own name ("runtime") says nothing.
+    private static readonly string[] MinecraftJava =
+        [@"\Microsoft.4297127D64EC6_8wekyb3d8bbwe\", @"\Minecraft Launcher\runtime\", @"\.minecraft\runtime\"];
 
     /// <summary>A game's name for "Playing ...": its install folder (Deadlock, Hood Warfare 2), else the exe's name.</summary>
     public static string DisplayName(string imagePath, IReadOnlyList<string> roots)
     {
+        if (MinecraftJava.Any(folder => imagePath.Contains(folder, StringComparison.OrdinalIgnoreCase))) return "Minecraft";
         foreach (var r in roots)
         {
             var root = r.TrimEnd('\\');

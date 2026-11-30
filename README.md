@@ -140,7 +140,7 @@ VibeShift asks an app to close the way its X button does, then waits (5 seconds 
 - **Ask me**: when a game starts, a notification says so. Click it and VibeShift switches to gaming mode; ignore it and nothing closes. Good if you want the reminder but not apps closing by themselves.
 
 **What counts as a game:**
-- Any program with a window running from a Steam, Epic, GOG, EA app, Xbox app, Ubisoft Connect or Battle.net games folder. VibeShift finds those folders automatically.
+- Any program with a window running from a Steam, Epic, GOG, EA app, Xbox app, Ubisoft Connect, Battle.net or Riot games folder, and Roblox and Minecraft (Java). VibeShift finds those folders automatically.
 - Anything you add under **My games**.
 - Launchers, crash reporters, anti-cheat services, installers and non-game Steam apps such as Wallpaper Engine are ignored.
 - While you're in gaming mode, Home shows what VibeShift sees you playing (**Playing Deadlock**). If that's not a game (an idle game or desktop pet you leave running all day), click **Not a game** and VibeShift ignores it from then on. They're listed under **Not games** in Settings, where you can undo it.
