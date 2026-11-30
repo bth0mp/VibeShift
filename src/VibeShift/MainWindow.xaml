@@ -470,7 +470,7 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Check for updates" Command="{Binding CheckUpdatesCommand}"
                                     VerticalAlignment="Center" IsEnabled="{Binding CanCheckUpdates}" />
-                            <TextBlock Text="{Binding Version}" />
+                            <TextBlock Text="{Binding Version}" ToolTip="{Binding BuildText}" />
                         </DockPanel>
                         <DockPanel Margin="0,3,0,0">
                             <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Open log folder" Click="OpenLogFolder_Click"

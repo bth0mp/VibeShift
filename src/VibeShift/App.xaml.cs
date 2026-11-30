@@ -118,6 +118,7 @@ public partial class App : Application
 
         var store = JsonStore.Default;
         Log.Init(store.Dir);
+        Log.Write($"VibeShift {MainViewModel.Build} started"); // which build wrote what follows
         if (Environment.ProcessPath is { } exe) Updater.CleanUp(exe); // the exe an update replaced
         DispatcherUnhandledException += (_, ev) =>
         {

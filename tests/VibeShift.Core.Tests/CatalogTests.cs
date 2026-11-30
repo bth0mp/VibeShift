@@ -152,6 +152,14 @@ public class CatalogTests
     [InlineData("", "")]
     public void A_game_is_listed_by_its_name(string path, string expected) => Assert.Equal(expected, Format.FileLabel(path));
 
+    [Theory] // which build wrote this log: a build of main between releases carries the last release's number
+    [InlineData("1.10.1+07e86b4b6a8d6f06b8daeaa49968390bd03db1d3", "1.10.1+07e86b4")]
+    [InlineData("1.10.1+abc", "1.10.1+abc")]
+    [InlineData("1.10.1", "1.10.1")]
+    [InlineData(null, "")]
+    public void A_build_is_named_by_its_version_and_commit(string? informationalVersion, string expected) =>
+        Assert.Equal(expected, Format.Build(informationalVersion));
+
     [Fact]
     public void Bytes_format()
     {

@@ -734,6 +734,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public string Version => "VibeShift " + typeof(MainViewModel).Assembly.GetName().Version!.ToString(3);
 
+    /// <summary>"1.10.1+07e86b4": the version and the commit this exe was built from.</summary>
+    public static string Build { get; } = Format.Build(
+        (Attribute.GetCustomAttribute(typeof(MainViewModel).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))
+            as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion);
+
+    /// <summary>For the About tile's tooltip, and worth quoting in a bug report.</summary>
+    public string BuildText => "Build " + Build;
+
     /// <summary>Inline note on the Apps page, e.g. why an exe couldn't be added.</summary>
     public string AppsMessage
     {

@@ -25,6 +25,18 @@ public static class Format
         return folder.Length == 0 || folder.Equals(name, StringComparison.OrdinalIgnoreCase) ? name : $"{name} ({folder})";
     }
 
+    /// <summary>
+    /// A build by its version and the commit it was made from: "1.10.1+07e86b4" from the assembly's informational
+    /// version ("1.10.1+07e86b4b6a8d..."). A build of main between two releases carries the last release's number,
+    /// so the number alone doesn't say which code wrote a log.
+    /// </summary>
+    public static string Build(string? informationalVersion)
+    {
+        if (informationalVersion is null) return "";
+        int plus = informationalVersion.IndexOf('+');
+        return plus < 0 ? informationalVersion : informationalVersion[..Math.Min(informationalVersion.Length, plus + 8)];
+    }
+
     /// <summary>"45 m", "2 h 5 m".</summary>
     public static string Duration(TimeSpan t) =>
         t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} m" : $"{Math.Max(0, t.Minutes)} m";
