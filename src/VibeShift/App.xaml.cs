@@ -70,7 +70,7 @@ public partial class App : Application
         if (Arg(e.Args, "--screenshot") is { } png)
         {
             Screenshot(png, Arg(e.Args, "--theme") ?? "dark", Arg(e.Args, "--demo") ?? "coding", Arg(e.Args, "--page") ?? "home",
-                e.Args.Contains("--bottom"), double.TryParse(Arg(e.Args, "--scroll"), out double scroll) ? scroll : 0);
+                e.Args.Contains("--bottom"), double.TryParse(Arg(e.Args, "--scroll"), out double scroll) ? scroll : 0, Arg(e.Args, "--icons"));
             return;
         }
 
@@ -639,12 +639,16 @@ public partial class App : Application
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
-    /// <summary>--screenshot: renders the window with the mockup's sample data to a 2x PNG and exits. Touches no processes.</summary>
-    private void Screenshot(string png, string theme, string demoMode, string page, bool bottom, double scroll)
+    /// <summary>
+    /// --screenshot: renders the window with the mockup's sample data to a 2x PNG and exits. Touches no processes.
+    /// --icons file.json ({"cursor": "C:\...\Cursor.exe", "chatgpt": "shell:AppsFolder\..."}) draws those apps' real icons.
+    /// </summary>
+    private void Screenshot(string png, string theme, string demoMode, string page, bool bottom, double scroll, string? icons)
     {
         ThemeManager.Apply(theme == "light" ? ThemeChoice.Light : ThemeChoice.Dark, highContrast: theme == "contrast");
         var demoVm = new MainViewModel(new JsonStore(Path.GetTempPath()), new Settings(), demo: true);
-        demoVm.LoadDemo(demoMode == "gaming" ? Mode.Gaming : Mode.Coding);
+        demoVm.LoadDemo(demoMode == "gaming" ? Mode.Gaming : Mode.Coding,
+            icons is null ? null : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(icons)));
         // --page quit: the dialog Quit shows in gaming mode
         Window w = page == "quit" ? new QuitDialog(["Claude", "Wallpaper Engine", "PowerToys"]) : new MainWindow(demoVm);
         w.WindowStartupLocation = WindowStartupLocation.Manual;

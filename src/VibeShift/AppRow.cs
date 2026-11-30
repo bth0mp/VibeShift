@@ -19,6 +19,7 @@ public sealed class AppRow : INotifyPropertyChanged
     private readonly Action<AppRow, bool>? onGame;
     private bool isOn, isVibe, isGame, isRunning, isDimmed, showToggle;
     private string ramText = "", tag = "";
+    private AppIcon? icon;
 
     public AppRow(CatalogEntry entry, Action<AppRow, bool>? onToggle, Action<AppRow, bool>? onVibe = null, Action<AppRow, bool>? onGame = null)
     {
@@ -42,6 +43,19 @@ public sealed class AppRow : INotifyPropertyChanged
         name.FirstOrDefault(char.IsLetterOrDigit) is var c and not '\0' ? char.ToUpperInvariant(c).ToString() : "?";
     public string BadgeColor => Entry.Color;
     public Brush BadgeBrush { get; }
+
+    /// <summary>The app's own icon. Null shows the coloured letter instead.</summary>
+    public AppIcon? Icon
+    {
+        get => icon;
+        set { if (Set(ref icon, value)) Raise(nameof(HasIcon)); }
+    }
+
+    public bool HasIcon => Icon is not null;
+
+    /// <summary>Rows that are one app get that app's icon. "Web browsers", MCP servers and the like are several.</summary>
+    public static bool HasOwnIcon(CatalogEntry e) => e.Kind is EntryKind.App or EntryKind.Custom && e.Id != "browsers";
+
     public bool IsCustom => Entry.Kind == EntryKind.Custom;
     public const string BrowsersTooltip =
         "Closes your browser and restores its tabs when you switch back. To keep a music tab playing instead, leave this off " +

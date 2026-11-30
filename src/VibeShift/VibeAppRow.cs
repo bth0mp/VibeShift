@@ -13,6 +13,7 @@ public sealed class VibeAppRow : INotifyPropertyChanged
     private readonly Action<VibeAppRow, bool> onSwitch;
     private bool isOpen, isBusy;
     private string status = "";
+    private AppIcon? icon;
 
     public VibeAppRow(CatalogEntry entry, Action<VibeAppRow, bool> onSwitch)
     {
@@ -29,6 +30,15 @@ public sealed class VibeAppRow : INotifyPropertyChanged
     public string Name => Entry.Name;
     public string BadgeLetter => AppRow.Initial(Entry.Name);
     public Brush BadgeBrush { get; }
+
+    /// <summary>The app's own icon. Null shows the coloured letter instead.</summary>
+    public AppIcon? Icon
+    {
+        get => icon;
+        set { if (Set(ref icon, value)) Raise(nameof(HasIcon)); }
+    }
+
+    public bool HasIcon => Icon is not null;
 
     /// <summary>The live switch: flipping it opens or closes the app right now.</summary>
     public bool IsOpen

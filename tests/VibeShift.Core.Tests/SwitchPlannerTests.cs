@@ -506,4 +506,14 @@ public class SwitchPlannerTests
         Assert.True(b.UseShellExecute);
         Assert.Equal(@"C:\Apps\cursor", b.WorkingDirectory);
     }
+
+    [Fact] // the lists show each app's own icon: a Store app's is its Start menu entry's, any other app's is its exe's
+    public void An_apps_icon_comes_from_where_Windows_keeps_it()
+    {
+        const string aumid = "OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0!ChatGPT";
+        Assert.Equal(@"shell:AppsFolder\" + aumid,
+            ReopenTarget.IconName(new("chatgpt", "ChatGPT", @"C:\Program Files\WindowsApps\OpenAI.ChatGPT_1.2\ChatGPT.exe", aumid)));
+        Assert.Equal(@"C:\Apps\cursor\Cursor.exe", ReopenTarget.IconName(new("cursor", "Cursor", @"C:\Apps\cursor\Cursor.exe", null)));
+        Assert.Null(ReopenTarget.IconName(new("mcp", "MCP servers", null, null)));
+    }
 }

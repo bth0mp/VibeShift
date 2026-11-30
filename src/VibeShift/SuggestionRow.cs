@@ -13,6 +13,11 @@ public sealed class SuggestionRow(string path, string name, string ramText)
     public string BadgeLetter => AppRow.Initial(Name);
     public Brush BadgeBrush => Badge;
 
+    /// <summary>The app's own icon. Null shows the coloured letter instead.</summary>
+    public AppIcon? Icon { get; init; }
+
+    public bool HasIcon => Icon is not null;
+
     public override string ToString() => Name;
 
     private static Brush Freeze(Brush b)

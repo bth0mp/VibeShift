@@ -161,10 +161,7 @@
                                                       IsEnabled="{Binding CanSwitch}" VerticalAlignment="Center"
                                                       AutomationProperties.Name="{Binding Name, StringFormat='{}{0} open'}"
                                                       AutomationProperties.HelpText="{Binding Status}" />
-                                            <Border Width="22" Height="22" CornerRadius="6" Background="{Binding BadgeBrush}">
-                                                <TextBlock Text="{Binding BadgeLetter}" Foreground="White" FontSize="11" FontWeight="Bold"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
+                                            <ContentControl Style="{StaticResource AppBadge}" />
                                             <TextBlock Text="{Binding Name}" Margin="10,0,8,0" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding Status}" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                                                 <TextBlock.Style>
@@ -238,10 +235,7 @@
                                                     VerticalAlignment="Center" AutomationProperties.Name="{Binding Name, StringFormat='Add {0}'}" />
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding RamText}" Foreground="{DynamicResource MutedBrush}"
                                                        VerticalAlignment="Center" Margin="0,0,12,0" />
-                                            <Border Width="22" Height="22" CornerRadius="6" Background="{Binding BadgeBrush}" Opacity="0.75">
-                                                <TextBlock Text="{Binding BadgeLetter}" Foreground="White" FontSize="11" FontWeight="Bold"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
+                                            <ContentControl Style="{StaticResource AppBadge}" Opacity="0.75" />
                                             <TextBlock Text="{Binding Name}" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </DockPanel>
                                     </Border>
@@ -483,10 +477,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="Badge" Width="22" Height="22" CornerRadius="6" Background="{Binding BadgeBrush}">
-                        <TextBlock Text="{Binding BadgeLetter}" Foreground="White" FontSize="11" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <ContentControl x:Name="Badge" Style="{StaticResource AppBadge}" />
                     <TextBlock x:Name="AppName" Grid.Column="1" Text="{Binding Name}" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     <TextBlock Grid.Column="2" Text="{Binding RamText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
                                Visibility="{Binding ShowRam, Converter={StaticResource Visible}}" />
@@ -520,10 +511,7 @@
                         <ColumnDefinition Width="46" />
                         <ColumnDefinition Width="22" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="22" Height="22" CornerRadius="6" Background="{Binding BadgeBrush}">
-                        <TextBlock Text="{Binding BadgeLetter}" Foreground="White" FontSize="11" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <ContentControl Style="{StaticResource AppBadge}" />
                     <!-- The tag goes under the name: beside it, a long one ("come back when their app restarts") left the name
                          no room and pushed the switches out of their columns. -->
                     <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">

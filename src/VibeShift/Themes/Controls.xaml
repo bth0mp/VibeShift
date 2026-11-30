@@ -213,6 +213,39 @@
         <Setter Property="Padding" Value="8,2" />
     </Style>
 
+    <!-- An app's badge in the lists: its own icon when Windows has one, else its coloured letter.
+         Binds to the row's BadgeBrush, BadgeLetter, Icon and HasIcon. -->
+    <Style x:Key="AppBadge" TargetType="ContentControl">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <Border x:Name="Tile" CornerRadius="6" Background="{Binding BadgeBrush}">
+                            <TextBlock x:Name="Letter" Text="{Binding BadgeLetter}" Foreground="White" FontSize="11" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image x:Name="Icon" Source="{Binding Icon.Image}" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding HasIcon}" Value="True">
+                            <Setter TargetName="Letter" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Tile" Property="Background" Value="Transparent" />
+                            <Setter TargetName="Icon" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <!-- a one-colour logo keeps the tile: white on a white page would not show -->
+                        <DataTrigger Binding="{Binding Icon.OnPlate}" Value="True">
+                            <Setter TargetName="Tile" Property="Background" Value="{Binding BadgeBrush}" />
+                            <Setter TargetName="Icon" Property="Margin" Value="3" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Small icon-only button (remove a row) -->
     <Style x:Key="IconButton" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />

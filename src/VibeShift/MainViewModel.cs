@@ -485,6 +485,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             bool isRunning = running.TryGetValue(e.Id, out var d);
             if (!isRunning && !launchable.ContainsKey(e.Id)) continue; // can't be opened until seen running once
             if (!vibeRows.TryGetValue(e.Id, out var row)) vibeRows[e.Id] = row = new VibeAppRow(e, OnVibeSwitch);
+            row.Icon = IconOf(e);
             if (!row.IsBusy)
             {
                 row.SetIsOpenSilently(isRunning);
@@ -831,7 +832,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                         || GameRules.IsCandidate(path, roots)
                         || GameRules.IsMyGame(path, snapshot.MyGames)
                         || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
-                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes)))
+                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes)) { Icon = AppIcons.For(s.Path) })
                     .ToList();
                 // How to start each running app again (for vibe apps). Background-only browsers have no window to restore.
                 var seen = new Dictionary<string, ClosedApp>();
@@ -843,11 +844,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     var target = new ClosedApp(d.Entry.Id, d.Entry.Name, exe, ProcessQuery.GetAumid(root.Pid));
                     if ((target.ExePath ?? target.Aumid) is not null) seen[d.Entry.Id] = target;
                 }
+                // Each app's own icon, read here so the window never waits for one. Running apps first: their path is current.
+                var pictures = new Dictionary<string, AppIcon?>();
+                foreach (var (id, target) in seen.Concat(Switcher.LaunchTargets(snapshot)))
+                    if (!pictures.ContainsKey(id)) pictures[id] = AppIcons.For(ReopenTarget.IconName(target));
                 // Services a switch back left paused may be running again by now (a reboot, or started by hand).
                 var paused = snapshot.PausedServices.Where(Services.IsStopped).ToList();
-                return (det, ProcessQuery.AvailableRamBytes(), est, (offers, seen, paused));
+                return (det, ProcessQuery.AvailableRamBytes(), est, (offers, seen, paused, pictures));
             });
             RecordLaunchTargets(suggestions.seen);
+            icons = suggestions.pictures;
             // Only drop services this check saw restarted: a switch back that finished while it ran may have added some.
             SetPausedServices(Settings.PausedServices.Where(n => suggestions.paused.Contains(n) || !snapshot.PausedServices.Contains(n)).ToList());
             Apply(entries, detected, avail, estimated);
@@ -979,6 +985,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             row.SetIsGameSilently(Settings.GameApps.Contains(e.Id));
             row.ShowToggle = IsCoding;
             row.RamText = isRunning ? Format.Bytes(d!.Bytes) : "not running";
+            row.Icon = IconOf(e);
             if (isRunning) failedReopen.Remove(e.Id);
 
             if (IsGaming && !isRunning && !closedIds.Contains(e.Id) && row.IsVibe)
@@ -1020,10 +1027,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
         UpdateStats();
     }
 
-    /// <summary>Fills the mockup's sample numbers, for --screenshot.</summary>
-    public void LoadDemo(Mode demoMode)
+    /// <summary>The icons the last refresh read, by row id.</summary>
+    private IReadOnlyDictionary<string, AppIcon?> icons = new Dictionary<string, AppIcon?>();
+
+    private AppIcon? IconOf(CatalogEntry e) => AppRow.HasOwnIcon(e) ? icons.GetValueOrDefault(e.Id) : null;
+
+    /// <summary>
+    /// Fills the mockup's sample numbers, for --screenshot. <paramref name="iconNames"/>: row id to exe path or
+    /// shell:AppsFolder name, to draw real icons in place of the letters.
+    /// </summary>
+    public void LoadDemo(Mode demoMode, IReadOnlyDictionary<string, string>? iconNames = null)
     {
         Mode = demoMode;
+        // Read on a worker thread, as a refresh does, so a render shows what the running app would.
+        if (iconNames is not null) icons = Task.Run(() => iconNames.ToDictionary(kv => kv.Key, kv => AppIcons.For(kv.Value))).Result;
         var sample = new (string Id, long Bytes, bool On)[]
         {
             ("claude-desktop", 1_181_116_006, true), ("chatgpt", 671_088_640, true), ("cursor", 943_718_400, true),
@@ -1038,6 +1055,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             row.IsRunning = IsCoding || !on;
             row.ShowToggle = IsCoding;
             row.RamText = Format.Bytes(bytes);
+            row.Icon = IconOf(row.Entry);
             row.IsDimmed = IsGaming && on;
             row.Tag = !IsGaming ? "" : !on ? "left running" : id == "mcp" ? "come back when their app restarts" : "reopens after";
             list.Add(row);
@@ -1055,6 +1073,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var row = new VibeAppRow(AppCatalog.BuiltIn.Single(e => e.Id == id), (_, _) => { });
             row.SetIsOpenSilently(status != "closed");
             row.Status = status;
+            row.Icon = IconOf(row.Entry);
             vibeList.Add(row);
         }
         Sync(VibeRows, vibeList);

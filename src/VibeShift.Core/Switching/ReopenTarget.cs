@@ -26,6 +26,12 @@ public static partial class ReopenTarget
     }
 
     /// <summary>
+    /// The name Windows' shell knows the app's icon by: a packaged app's Start menu entry (its exe path changes
+    /// with every update), else its exe. Null when there is neither.
+    /// </summary>
+    public static string? IconName(ClosedApp app) => app.Aumid is { } aumid ? @"shell:AppsFolder\" + aumid : app.ExePath;
+
+    /// <summary>
     /// Packaged (Store/MSIX) apps can't be started from their WindowsApps exe path, so they go through the
     /// shell by AppUserModelID. Everything else starts from its recorded exe; if VibeShift itself runs
     /// elevated, that also goes through the shell so the app doesn't inherit admin rights. The same when VibeShift
