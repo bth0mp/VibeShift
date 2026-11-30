@@ -143,7 +143,7 @@ VibeShift asks an app to close the way its X button does, then waits (5 seconds 
 - Any program with a window running from a Steam, Epic, GOG, EA app, Xbox app, Ubisoft Connect, Battle.net or Riot games folder, and Roblox and Minecraft (Java). VibeShift finds those folders automatically.
 - Anything you add under **My games**.
 - Launchers, crash reporters, anti-cheat services, installers and non-game Steam apps such as Wallpaper Engine are ignored. League of Legends' own client counts as the game (it's where you queue between matches).
-- VibeShift also notes when it sees one of your Play button games running, so **Play** can offer the one you played last.
+- VibeShift also notes when it sees one of your Play button games running, so **Play** can offer the one you played last. It only sees games while it is looking for them: in gaming mode, or with **When a game starts** set to Ask me or Automatic.
 - While you're in gaming mode, Home shows what VibeShift sees you playing (**Playing Deadlock**). If that's not a game (an idle game or desktop pet you leave running all day), click **Not a game** and VibeShift ignores it from then on. They're listed under **Not games** in Settings, where you can undo it.
 
 **Your clicks always win:**

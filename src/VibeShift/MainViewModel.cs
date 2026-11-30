@@ -186,7 +186,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Settings.GamesPlayed[id] = now;
             changed = true;
         }
-        if (changed) store.SaveSettings(Settings); // not SaveSettings(): nothing the game watcher or hotkeys care about changed
+        if (!changed) return;
+        try
+        {
+            store.SaveSettings(Settings); // not SaveSettings(): nothing the game watcher or hotkeys care about changed
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Called from the poll that also runs Auto mode: a file that can't be written just now must not cost that
+            // poll its switching (2026-11-30 review). The date stays in memory and goes out with the next save.
+            Log.Write("Couldn't note the game played: " + e.Message);
+        }
     }
 
     /// <summary>One click from coding to in-game: switch to gaming mode (freeing the RAM first), then launch the game.</summary>

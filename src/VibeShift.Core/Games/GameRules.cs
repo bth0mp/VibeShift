@@ -8,7 +8,7 @@ public static class GameRules
     private static readonly Regex[] ExcludedFiles = Wildcards(
         "steam", "steamwebhelper", "steamservice", "EpicGamesLauncher", "EpicWebHelper", "UnityCrashHandler*",
         "CrashReport*", "*CrashHandler*", "EasyAntiCheat*", "BEService*", "vcredist*", "DXSETUP", "*Setup*",
-        "*Installer*", "wallpaper32", "wallpaper64", "RobloxStudio*");
+        "*Installer*", "wallpaper32", "wallpaper64", "RobloxStudio*", "QtWebEngineProcess");
 
     // ponytail: name list of non-game Steam apps (tools, engines, creative apps, desktop companions that run all
     // day); upgrade path is reading the app type from Steam's appinfo.vdf, or a "Not a game" button

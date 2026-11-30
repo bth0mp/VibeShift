@@ -153,12 +153,17 @@ public partial class App : Application
         {
             if (quitting) return;
             ev.Cancel = true;
+            // Windows also "closes" a window that was never on screen, when the session ends or startup fails.
+            bool wasOnScreen = window.IsVisible;
             window.Hide();
             // The first time only: the window is gone, the app isn't, and nothing on screen says so.
-            if (vm.FirstTimeInTray())
+            if (wasOnScreen && vm.FirstTimeInTray())
                 tray?.Notify("VibeShift is still running", "It's by the clock, under the ^ arrow if you can't see it. Right-click it to switch modes or quit.", ShowWindow);
             Dispatcher.BeginInvoke(TrimMemory, DispatcherPriority.ApplicationIdle);
         };
+        // Signing out or shutting down closes the window too. That isn't the user closing it: no notice then (it would
+        // be spent unseen), and nothing to hide (2026-11-30 review).
+        SessionEnding += (_, _) => quitting = true;
         tray = new Tray(ShowWindow, () => vm.ToggleModeAsync(automatic: false), QuitFromTray,
             vm.OpenAllAsync, vm.CloseAllAsync, vm.VibeAppsNow, vm.SetVibeAppAsync,
             () => vm.CanPlay ? "Play " + vm.PlayTarget!.Name : null, vm.PlayAsync,

@@ -16,8 +16,13 @@ if (-not (Test-Path $exe)) { throw "Build first: $exe is missing" }
 # Looked at again before every section: a game can start while this runs (it did on 2026-11-30, a minute into a
 # six-minute run), and the windows these checks open must not keep coming up over it. A game running also fails
 # the checks that wait for "the game" to start or close.
+$oldData = $env:VIBESHIFT_DATA
 function Stop-IfGame {
-    & dotnet fsi (Join-Path $PSScriptRoot 'game-now.fsx') | Out-Null
+    # With your own data folder, not the test's: game-now.fsx also counts the games on your My games list.
+    $testData = $env:VIBESHIFT_DATA
+    $env:VIBESHIFT_DATA = $oldData
+    try { & dotnet fsi (Join-Path $PSScriptRoot 'game-now.fsx') | Out-Null }
+    finally { $env:VIBESHIFT_DATA = $testData }
     if ($LASTEXITCODE -ne 0) { throw 'A game is running: not popping test windows over it. Run this again once it has closed.' }
 }
 Stop-IfGame
@@ -85,7 +90,6 @@ function Wait-Until($seconds, [scriptblock]$condition) {
 
 $dir = Join-Path $env:TEMP ('vibeshift-live-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $dir | Out-Null
-$oldData = $env:VIBESHIFT_DATA
 $env:VIBESHIFT_DATA = $dir
 $session = Join-Path $dir 'session.json'
 $log = Join-Path $dir 'vibeshift.log'
@@ -105,8 +109,11 @@ function Write-Session($startedUtc, [switch]$Automatic) {
                 Closed = @([ordered]@{ EntryId = 'test-charmap'; Name = 'Character Map'; ExePath = $charmap; Aumid = $null })
                 ClosedEntryIds = @('test-charmap') } | ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
 }
+# Start-Copy @() starts it with its window. (Start-Process refuses an empty -ArgumentList, so it is left out then.)
 function Start-Copy([string[]]$arguments = @('--tray')) {
-    $p = Start-Process $exe -ArgumentList $arguments -PassThru
+    $start = @{ FilePath = $exe; PassThru = $true }
+    if ($arguments.Count -gt 0) { $start.ArgumentList = $arguments }
+    $p = Start-Process @start
     $null = $p.Handle
     Start-Sleep 6
     if ($p.HasExited) { throw 'the test copy exited on start' }

@@ -70,6 +70,17 @@ public class GameTests
     [InlineData(@"C:\Windows\System32\charmap.exe", null)]
     public void A_running_program_is_traced_to_its_game(string exe, string? id) => Assert.Equal(id, GameLibraries.Played(Library, exe));
 
+    [Fact] // 2026-11-30 review: a My games exe inside a Steam game's folder went to whichever entry was listed first
+    public void A_my_games_exe_inside_a_store_games_folder_is_its_own_entry()
+    {
+        const string modded = @"D:\SteamLibrary\steamapps\common\Deadlock\mods\launcher.exe";
+        var mine = new InstalledGame("exe:" + modded.ToLowerInvariant(), "Modded", modded, DateTime.MinValue);
+        Assert.Equal(mine.Id, GameLibraries.Played([.. Library, mine], modded));
+        Assert.Equal(mine.Id, GameLibraries.Played([mine, .. Library], modded));
+        // the game's own exe is still the game's
+        Assert.Equal("steam:1422450", GameLibraries.Played([mine, .. Library], @"D:\SteamLibrary\steamapps\common\Deadlock\game\bin\win64\deadlock.exe"));
+    }
+
     [Fact] // Epic's records carry no play date, so an Epic game was never "the game you played last" (README)
     public void A_game_seen_running_counts_as_played_then()
     {
@@ -164,6 +175,8 @@ public class GameTests
     [Theory] // ...but not the things beside them: Roblox Studio makes games, and the Riot Client is a store
     [InlineData(@"C:\Users\bob\AppData\Local\Roblox\Versions\version-1a2b\RobloxStudioBeta.exe", @"C:\Users\bob\AppData\Local\Roblox")]
     [InlineData(@"C:\Riot Games\Riot Client\UX\RiotClientUxRender.exe", @"C:\Riot Games")]
+    // Roblox Studio's built-in browser lives in the same folders as the player (2026-11-30 review)
+    [InlineData(@"C:\Users\bob\AppData\Local\Roblox\Versions\version-9z8y\QtWebEngineProcess.exe", @"C:\Users\bob\AppData\Local\Roblox")]
     [InlineData(@"C:\Riot Games\Riot Client\RiotClientServices.exe", @"C:\Riot Games")]
     public void What_sits_beside_those_games_is_not_a_game(string path, string root) => Assert.False(GameRules.IsCandidate(path, [root]));
 

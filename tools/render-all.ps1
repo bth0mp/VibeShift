@@ -1,4 +1,4 @@
-# Renders every page of the app in every theme, offscreen, and fails if one doesn't render. A XAML mistake (a missing
+# Renders every page of the app in every theme and both modes, offscreen, and fails if one doesn't render. A XAML mistake (a missing
 # resource, a template that can't be built) only shows when the page is built, and the unit tests never build one.
 # Nothing appears on screen: --screenshot draws to a PNG and exits. Run after `dotnet build VibeShift.sln -c Release`.
 param(
@@ -9,17 +9,21 @@ $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Exe)) { throw "Build first: $Exe is missing" }
 New-Item -ItemType Directory $Out -Force | Out-Null
 $failed = @()
+$drawn = 0
 foreach ($theme in 'dark', 'light', 'contrast') {
     foreach ($page in 'home', 'vibe', 'apps', 'settings', 'quit') {
         foreach ($demo in 'coding', 'gaming') {
+            if ($page -eq 'quit' -and $demo -eq 'coding') { continue } # the dialog only exists in gaming mode
             $png = Join-Path $Out "$theme-$page-$demo.png"
             Remove-Item $png -ErrorAction SilentlyContinue
             $p = Start-Process $Exe -ArgumentList '--screenshot', "`"$png`"", '--theme', $theme, '--page', $page, '--demo', $demo -PassThru
             $null = $p.Handle # without it, ExitCode stays empty once the process has gone
             if (-not $p.WaitForExit(60000)) { $p.Kill(); $failed += "$theme $page $demo (no answer after a minute)"; continue }
             if ($p.ExitCode -ne 0 -or -not (Test-Path $png) -or (Get-Item $png).Length -lt 5000) { $failed += "$theme $page $demo (exit code $($p.ExitCode))" }
+            else { $drawn++ }
         }
     }
 }
 if ($failed.Count -gt 0) { throw "These pages did not render: $($failed -join '; ')" }
-"All $(@(Get-ChildItem $Out -Filter *.png).Count) pages rendered into $Out"
+# What this catches is a page that can't be built. A binding that finds nothing still draws, with a gap in it.
+"All $drawn pages rendered into $Out"

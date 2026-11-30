@@ -119,13 +119,15 @@ public static partial class GameLibraries
     /// entry that is this very exe. Null when it is none of them.
     /// </summary>
     public static string? Played(IReadOnlyList<InstalledGame> games, string exePath) =>
-        games.FirstOrDefault(g => g.InstallDir is { Length: > 0 } dir
-            ? exePath.StartsWith(dir.TrimEnd('\\') + @"\", StringComparison.OrdinalIgnoreCase)
-            : string.Equals(g.LaunchUri, exePath, StringComparison.OrdinalIgnoreCase))?.Id;
+        // The entry that is this very exe first: a My games exe can sit inside a store game's folder, and which of the
+        // two came first in the list used to decide (2026-11-30 review).
+        (games.FirstOrDefault(g => g.InstallDir is null && string.Equals(g.LaunchUri, exePath, StringComparison.OrdinalIgnoreCase))
+         ?? games.FirstOrDefault(g => g.InstallDir is { Length: > 0 } dir
+             && exePath.StartsWith(dir.TrimEnd('\\') + @"\", StringComparison.OrdinalIgnoreCase)))?.Id;
 
     /// <summary>
     /// Most recently played first, then by name. <paramref name="seen"/>: when VibeShift itself last saw each game
-    /// running (by Id). Epic's records carry no play date at all, and Steam only writes its own when the game closes.
+    /// running (by Id). Epic's records carry no play date at all, and Steam's own may be older than what VibeShift saw.
     /// </summary>
     public static IReadOnlyList<InstalledGame> MostRecentFirst(IEnumerable<InstalledGame> games, IReadOnlyDictionary<string, DateTime> seen) =>
         games.DistinctBy(g => g.Id)
