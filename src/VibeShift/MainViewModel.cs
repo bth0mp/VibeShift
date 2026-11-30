@@ -847,7 +847,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                         || GameRules.IsCandidate(path, roots)
                         || GameRules.IsMyGame(path, snapshot.MyGames)
                         || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
-                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes)) { Icon = AppIcons.For(ReopenTarget.LocalFile(s.Path)) })
+                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes)) { Icon = AppIcons.Cached(ReopenTarget.LocalFile(s.Path)) })
                     .ToList();
                 // How to start each running app again (for vibe apps). Background-only browsers have no window to restore.
                 var seen = new Dictionary<string, ClosedApp>();
@@ -859,21 +859,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     var target = new ClosedApp(d.Entry.Id, d.Entry.Name, exe, ProcessQuery.GetAumid(root.Pid));
                     if ((target.ExePath ?? target.Aumid) is not null) seen[d.Entry.Id] = target;
                 }
-                // Each app's own icon, read here so the window never waits for one. Running apps first: their path is current.
-                var pictures = new Dictionary<string, AppIcon?>();
-                foreach (var (id, target) in seen.Concat(Switcher.LaunchTargets(snapshot)))
-                    if (!pictures.ContainsKey(id)) pictures[id] = AppIcons.For(ReopenTarget.IconName(target));
                 // Services a switch back left paused may be running again by now (a reboot, or started by hand).
                 var paused = snapshot.PausedServices.Where(Services.IsStopped).ToList();
-                return (det, ProcessQuery.AvailableRamBytes(), est, (offers, seen, paused, pictures));
+                return (det, ProcessQuery.AvailableRamBytes(), est, (offers, seen, paused));
             });
             RecordLaunchTargets(suggestions.seen);
-            icons = suggestions.pictures;
             // Only drop services this check saw restarted: a switch back that finished while it ran may have added some.
             SetPausedServices(Settings.PausedServices.Where(n => suggestions.paused.Contains(n) || !snapshot.PausedServices.Contains(n)).ToList());
             Apply(entries, detected, avail, estimated);
             ApplyVibe(entries, detected);
             SyncSuggestions(suggestions.offers);
+            // Icons come after the rows, and nothing waits for them: the first look at an app's icon asks Windows'
+            // shell, which can take a while (2026-11-30 review). Running apps first: their path is current.
+            _ = LoadIconsAsync(suggestions.seen.Concat(Switcher.LaunchTargets(snapshot)).ToList(), suggestions.offers.Select(o => o.Path).ToList());
         }
         catch (Exception e)
         {
@@ -1049,6 +1047,31 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private IReadOnlyDictionary<string, AppIcon?> icons = new Dictionary<string, AppIcon?>();
 
     private AppIcon? IconOf(CatalogEntry e) => AppRow.HasOwnIcon(e) ? icons.GetValueOrDefault(e.Id) : null;
+
+    /// <summary>
+    /// Reads the rows' icons on a worker thread and puts them on the rows. Icons for the "using the most RAM" list
+    /// are only read into memory here: its rows are rebuilt every refresh, and pick them up on the next one.
+    /// </summary>
+    private async Task LoadIconsAsync(IReadOnlyList<KeyValuePair<string, ClosedApp>> targets, IReadOnlyList<string> otherPaths)
+    {
+        try
+        {
+            var names = new Dictionary<string, string?>();
+            foreach (var (id, target) in targets) names.TryAdd(id, ReopenTarget.IconName(target));
+            var read = await Task.Run(() =>
+            {
+                foreach (var path in otherPaths) AppIcons.For(ReopenTarget.LocalFile(path));
+                return names.ToDictionary(name => name.Key, name => AppIcons.For(name.Value));
+            });
+            icons = read;
+            foreach (var row in rows.Values) row.Icon = IconOf(row.Entry);
+            foreach (var row in vibeRows.Values) row.Icon = IconOf(row.Entry);
+        }
+        catch (Exception e)
+        {
+            Log.Write("Icons: " + e.Message); // a list without icons is still a list
+        }
+    }
 
     /// <summary>
     /// Fills the mockup's sample numbers, for --screenshot. <paramref name="iconNames"/>: row id to exe path or

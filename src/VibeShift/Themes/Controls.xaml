@@ -12,7 +12,18 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-3" RadiusX="9" RadiusY="9" StrokeThickness="1.5" Stroke="{DynamicResource TextBrush}" SnapsToDevicePixels="True" />
+                    <Rectangle Margin="-3" RadiusX="12" RadiusY="12" StrokeThickness="1.5" Stroke="{DynamicResource TextBrush}" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The same for an item in a list: inside the item's own edge, since a list cuts off anything drawn outside it. -->
+    <Style x:Key="FocusRingInside">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="0,1" RadiusX="6" RadiusY="6" StrokeThickness="1.5" Stroke="{DynamicResource TextBrush}" SnapsToDevicePixels="True" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -154,7 +165,7 @@
                 <Style TargetType="ListBoxItem">
                     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                     <Setter Property="Cursor" Value="Hand" />
-                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
@@ -318,7 +329,7 @@
                     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
                     <Setter Property="FontSize" Value="12" />
                     <Setter Property="Cursor" Value="Hand" />
-                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">

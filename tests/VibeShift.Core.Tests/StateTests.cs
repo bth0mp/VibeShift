@@ -223,6 +223,20 @@ public sealed class StateTests : IDisposable
         Assert.False(s.IsVibeApp(AppCatalog.BuiltIn.Single(e => e.Id == "browsers")));
     }
 
+    [Fact] // 2026-11-30 review: an editor added in an update is off, and "Close all" on the Vibe page closed it anyway
+    public void An_editor_added_in_an_update_is_a_vibe_app_only_once_switched_on()
+    {
+        var s = new Settings();
+        var zed = AppCatalog.BuiltIn.Single(e => e.Id == "zed");
+        Assert.False(s.IsVibeApp(zed));
+        s.Toggles["zed"] = true;
+        Assert.True(s.IsVibeApp(zed));
+        s.Toggles["zed"] = false;
+        Assert.False(s.IsVibeApp(zed));
+        Assert.All(new[] { "antigravity", "kiro" }, id => Assert.False(s.IsVibeApp(AppCatalog.BuiltIn.Single(e => e.Id == id))));
+        Assert.True(s.IsVibeApp(AppCatalog.BuiltIn.Single(e => e.Id == "cursor"))); // the older rows: as before, whatever their switch says
+    }
+
     [Fact] // audit A2: settings an older version left behind are repaired on load
     public void Leftovers_of_a_removed_custom_app_are_dropped_on_load()
     {

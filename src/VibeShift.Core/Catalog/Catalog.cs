@@ -61,7 +61,14 @@ public static class AppCatalog
     ];
 
     private static readonly HashSet<string> AiAppIds =
-        ["claude-desktop", "chatgpt", "cursor", "windsurf", "antigravity", "kiro", "zed", "copilot", "m365copilot", "ollama", "lmstudio"];
+        ["claude-desktop", "chatgpt", "cursor", "windsurf", "copilot", "m365copilot", "ollama", "lmstudio"];
+
+    // AI editors that arrived in an update. Their rows start switched off, and "Close all" / "Open all" on the Vibe
+    // page must not reach them either until someone switches the row on (2026-11-30 review).
+    private static readonly HashSet<string> OptInAiAppIds = ["antigravity", "kiro", "zed"];
+
+    /// <summary>An AI app that gets its Vibe page switch only once its row is switched on.</summary>
+    public static bool IsOptInAiApp(CatalogEntry e) => OptInAiAppIds.Contains(e.Id);
 
     /// <summary>Apps that get a live on/off switch on the Vibe page: the AI apps, plus anything the user added.</summary>
     public static bool IsAiApp(CatalogEntry e) => e.Kind == EntryKind.Custom || AiAppIds.Contains(e.Id);

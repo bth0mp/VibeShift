@@ -145,6 +145,13 @@ public class CatalogTests
         Assert.False(BlockList.IsBlocked("Cursor", @"C:\Program Files\cursor\Cursor.exe", 5, 1, none));
     }
 
+    [Theory] // Settings lists a game by its file name, and by its folder too when that says more: every RPG Maker game is Game.exe
+    [InlineData(@"D:\SteamLibrary\steamapps\common\Rusty's Retirement\Rusty's Retirement.exe", "Rusty's Retirement")]
+    [InlineData(@"D:\Games\Omori\Game.exe", "Game (Omori)")]
+    [InlineData(@"D:\game.exe", "game")]
+    [InlineData("", "")]
+    public void A_game_is_listed_by_its_name(string path, string expected) => Assert.Equal(expected, Format.FileLabel(path));
+
     [Fact]
     public void Bytes_format()
     {

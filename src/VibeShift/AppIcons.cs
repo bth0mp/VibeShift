@@ -21,7 +21,9 @@ internal static class AppIcons
     private const int Pixels = 64; // rows draw it at 22: sharp up to 300% scaling
     private const int IconOnly = 0x4; // SIIGBF_ICONONLY: never a thumbnail of the file's content
 
-    private static readonly ConcurrentDictionary<string, AppIcon?> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private const long RetryAfterMs = 60_000; // a Store app caught mid-update has no icon for a moment, not for the session
+
+    private static readonly ConcurrentDictionary<string, (AppIcon? Icon, long At)> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// <paramref name="shellName"/>: an exe path, or shell:AppsFolder\{AUMID} for a Store app, as
@@ -31,9 +33,16 @@ internal static class AppIcons
     public static AppIcon? For(string? shellName)
     {
         if (shellName is null) return null;
+        if (Cache.TryGetValue(shellName, out var known) && (known.Icon is not null || Environment.TickCount64 - known.At < RetryAfterMs))
+            return known.Icon;
         if (Cache.Count > 400) Cache.Clear(); // ponytail: a blunt cap; nobody has 400 different apps in these lists
-        return Cache.GetOrAdd(shellName, Load);
+        var icon = Load(shellName);
+        Cache[shellName] = (icon, Environment.TickCount64);
+        return icon;
     }
+
+    /// <summary>The icon if it has been read already, without asking the shell: safe on the UI thread.</summary>
+    public static AppIcon? Cached(string? shellName) => shellName is not null && Cache.TryGetValue(shellName, out var known) ? known.Icon : null;
 
     private static AppIcon? Load(string shellName)
     {
@@ -66,7 +75,7 @@ internal static class AppIcons
         // Pixels x Pixels was asked for. Anything else is refused before its size is used to size a buffer.
         if (GetObject(bitmap, Marshal.SizeOf<BITMAP>(), out var size) == 0
             || size.Width is <= 0 or > 4 * Pixels || size.Height is <= 0 or > 4 * Pixels) return null;
-        var header = new BITMAPINFOHEADER
+        var header = new BITMAPINFO
         {
             Size = Marshal.SizeOf<BITMAPINFOHEADER>(), Width = size.Width, Height = -size.Height, // negative: top row first
             Planes = 1, BitCount = 32,
@@ -137,6 +146,19 @@ internal static class AppIcons
         public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
     }
 
+    /// <summary>
+    /// The header GetDIBits fills in, with room after it for the three colour masks its type allows for. None are
+    /// written for plain 32-bit pixels; the room is there so nothing can ever be written past the end.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BITMAPINFO
+    {
+        public int Size, Width, Height;
+        public short Planes, BitCount;
+        public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
+        public uint Mask0, Mask1, Mask2;
+    }
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct SHFILEINFO
     {
@@ -158,7 +180,7 @@ internal static class AppIcons
     private static extern int GetObject(IntPtr handle, int size, out BITMAP bitmap);
 
     [DllImport("gdi32.dll")]
-    private static extern int GetDIBits(IntPtr dc, IntPtr bitmap, int start, int lines, [Out] byte[] bits, ref BITMAPINFOHEADER info, int usage);
+    private static extern int GetDIBits(IntPtr dc, IntPtr bitmap, int start, int lines, [Out] byte[] bits, ref BITMAPINFO info, int usage);
 
     [DllImport("gdi32.dll")]
     private static extern bool DeleteObject(IntPtr handle);

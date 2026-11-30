@@ -71,7 +71,7 @@ If VibeShift is already running, the command is passed to it and returns straigh
 
 **Vibe page (quick on/off)**
 
-- The ⚡ page lists your AI apps (Claude, ChatGPT, Cursor, Windsurf, Antigravity, Kiro, Zed, Copilot, Ollama, LM Studio, plus anything you add) with a live switch each: on opens the app right now, off closes it right now. **Open all** and **Close all** do the whole list at once.
+- The ⚡ page lists your AI apps (Claude, ChatGPT, Cursor, Windsurf, Copilot, Ollama, LM Studio, plus anything you add; Antigravity, Kiro and Zed once you switch their row on) with a live switch each: on opens the app right now, off closes it right now. **Open all** and **Close all** do the whole list at once.
 - It doesn't switch modes or touch MCP servers, WSL or services; it's for quickly starting or stopping your tools while you work.
 - The same controls are in the tray's right-click menu: **Open all AI apps**, **Close all AI apps**, and an **AI apps** submenu where a ✓ means running. Click an app to open or close it, without opening the window.
 - VibeShift learns how to start an app the first time it sees it running, so an app shows up on the Vibe page once you've opened it once (or added it yourself).
@@ -153,7 +153,7 @@ Automatic switches never open the VibeShift window or pop anything up over your 
 
 ## Extra boost
 
-Off by default. When it's on, **Start gaming** also pauses two Windows background services: SysMain (memory prefetching) and Windows Search indexing. **Back to vibe coding** restarts them. Pausing and restarting services needs admin permission, so Windows asks when you click Start gaming and again when you switch back (after your apps have reopened, so they never wait on the prompt). Auto mode skips this step so nothing pops up mid-game.
+Off by default. When it's on, **Start gaming** also pauses two Windows background services: app preloading (SysMain) and search indexing (Windows Search). **Back to vibe coding** restarts them. Pausing and restarting services needs admin permission, so Windows asks when you click Start gaming and again when you switch back (after your apps have reopened, so they never wait on the prompt). Auto mode skips this step so nothing pops up mid-game.
 
 If that second prompt is cancelled, or times out because you weren't at the PC when VibeShift switched back, the services stay paused. VibeShift remembers them: Settings shows which are still paused with a **Restart them now** link, and the next switch back asks again. Restarting your PC starts them too.
 

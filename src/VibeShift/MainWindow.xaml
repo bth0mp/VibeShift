@@ -181,7 +181,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="14,14"
-                                   Text="No AI apps yet. Open one once and VibeShift will remember it, or use + Add for any app."
+                                   Text="No AI apps yet. Open one once and VibeShift will remember it, or use + Add app for any other."
                                    Visibility="{Binding HasVibeRows, Converter={StaticResource Hidden}}" />
                     </Grid>
                 </ScrollViewer>
@@ -314,11 +314,8 @@
                                         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="RemoveGame_Click"
                                                 ToolTip="Remove" AutomationProperties.Name="{Binding Converter={StaticResource PathPart}, StringFormat='Remove {0}'}" />
                                         <!-- the game's name first: a full path was cut off before it got that far -->
-                                        <TextBlock ToolTip="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12">
-                                            <Run Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}}" /><Run Text="   " /><Run
-                                                 Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}, ConverterParameter=folder}"
-                                                 Foreground="{DynamicResource MutedBrush}" FontSize="11" />
-                                        </TextBlock>
+                                        <TextBlock Text="{Binding Converter={StaticResource PathPart}}" ToolTip="{Binding}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" FontSize="12" />
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -335,11 +332,8 @@
                                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="RemoveNotGame_Click"
                                                     ToolTip="Remove" AutomationProperties.Name="{Binding Converter={StaticResource PathPart}, StringFormat='Remove {0}'}" />
                                             <!-- the game's name first: a full path was cut off before it got that far -->
-                                            <TextBlock ToolTip="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12">
-                                                <Run Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}}" /><Run Text="   " /><Run
-                                                     Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}, ConverterParameter=folder}"
-                                                     Foreground="{DynamicResource MutedBrush}" FontSize="11" />
-                                            </TextBlock>
+                                            <TextBlock Text="{Binding Converter={StaticResource PathPart}}" ToolTip="{Binding}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" FontSize="12" />
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
