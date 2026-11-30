@@ -30,7 +30,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private SessionState? session;
     private Mode mode;
     private bool isBusy;
-    private string freeRamText = "", appsText = "", thirdValue = "", busyText = "", appsMessage = "";
+    private string freeRamText = "", appsText = "", thirdValue = "", thirdDetail = "", freeRamDetail = "", appsDetail = "", busyText = "", appsMessage = "";
 
     public MainViewModel(JsonStore store, Settings settings, bool demo = false)
     {
@@ -792,6 +792,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string AppsText { get => appsText; private set => Set(ref appsText, value); }
     public string ThirdValue { get => thirdValue; private set => Set(ref thirdValue, value); }
 
+    /// <summary>Under FREE RAM: "of 31.9 GB", the PC's RAM in all.</summary>
+    public string FreeRamDetail { get => freeRamDetail; private set => Set(ref freeRamDetail, value); }
+
+    /// <summary>Under AI APPS: "using 4.6 GB", what the open ones hold between them. Empty when none is open.</summary>
+    public string AppsDetail { get => appsDetail; private set => Set(ref appsDetail, value); }
+
+    /// <summary>
+    /// Under CAN FREE / FREED: the graphics memory that goes with it ("+ 1.4 GB GPU"). Empty when it is too little
+    /// to matter, or Windows doesn't count it.
+    /// </summary>
+    public string ThirdDetail
+    {
+        get => thirdDetail;
+        private set { if (Set(ref thirdDetail, value)) Raise(nameof(HasThirdDetail)); }
+    }
+
+    public bool HasThirdDetail => ThirdDetail.Length > 0;
+
+    // Below this, graphics memory isn't worth a second number on screen: every windowed app holds a little.
+    private const long GpuWorthShowing = 100L << 20;
+
+    private static string GpuText(long bytes, string format) => bytes >= GpuWorthShowing ? string.Format(format, Format.Bytes(bytes)) : "";
+
     public bool IsBusy
     {
         get => isBusy;
@@ -838,7 +861,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 var det = SwitchPlanner.Detect(all, entries, ProcessQuery.GetImagePath, ProcessQuery.GetCommandLine,
                     p => p.SessionId != mySession || BlockList.IsBlocked(p.Name, ProcessQuery.GetImagePath(p.Pid), p.Pid, self, none));
                 // The estimate only sums RAM, so it skips the (costly) per-process spare checks.
-                long est = SwitchPlanner.PlanGaming(all, det, snapshot, automatic: false, self, (_, _) => false).EstimatedBytes;
+                var plan = SwitchPlanner.PlanGaming(all, det, snapshot, automatic: false, self, (_, _) => false);
+                long est = plan.EstimatedBytes;
+                // Graphics memory: per row, and for what a switch would close.
+                var gpu = GpuMemory.ByProcess();
+                var rowGpu = det.ToDictionary(d => d.Entry.Id, d => d.Members.Sum(m => gpu.GetValueOrDefault(m.Pid)));
+                long gpuEst = plan.Close.SelectMany(t => t.KillPids).Distinct().Sum(pid => gpu.GetValueOrDefault(pid));
                 // Never offer Windows, VibeShift, other users' apps, games or the launchers games depend on.
                 var offers = SwitchPlanner.SuggestApps(all, det, ProcessQuery.GetImagePath, (p, path) =>
                         p.SessionId != mySession
@@ -861,9 +889,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 }
                 // Services a switch back left paused may be running again by now (a reboot, or started by hand).
                 var paused = snapshot.PausedServices.Where(Services.IsStopped).ToList();
-                return (det, ProcessQuery.AvailableRamBytes(), est, (offers, seen, paused));
+                return (det, ProcessQuery.AvailableRamBytes(), est, (offers, seen, paused, rowGpu, gpuEst));
             });
             RecordLaunchTargets(suggestions.seen);
+            gpuByRow = suggestions.rowGpu;
+            gpuEstimated = suggestions.gpuEst;
             // Only drop services this check saw restarted: a switch back that finished while it ran may have added some.
             SetPausedServices(Settings.PausedServices.Where(n => suggestions.paused.Contains(n) || !snapshot.PausedServices.Contains(n)).ToList());
             Apply(entries, detected, avail, estimated);
@@ -997,7 +1027,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             row.SetIsVibeSilently(Settings.VibeApps.Contains(e.Id));
             row.SetIsGameSilently(Settings.GameApps.Contains(e.Id));
             row.ShowToggle = IsCoding;
-            row.RamText = isRunning ? Format.Bytes(d!.Bytes) : "not running";
+            row.RamText = isRunning ? Format.Bytes(d!.Bytes) + GpuText(gpuByRow.GetValueOrDefault(e.Id), " \u00b7 {0} GPU") : "not running";
             row.Icon = IconOf(e);
             if (isRunning) failedReopen.Remove(e.Id);
 
@@ -1036,9 +1066,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         FreeRamText = Format.Bytes(avail);
         AppsText = $"{all.Count(r => r.IsRunning)} open";
+        FreeRamDetail = "of " + Format.Bytes(ProcessQuery.TotalRamBytes());
+        // Each process once: an MCP server under Claude belongs to both rows.
+        long inUse = detected.SelectMany(d => d.Members).DistinctBy(p => p.Pid).Sum(p => p.PrivateBytes);
+        AppsDetail = inUse > 0 ? "using " + Format.Bytes(inUse) : "";
         ThirdValue = Format.Bytes(IsGaming ? session?.Freed ?? 0 : estimated);
+        ThirdDetail = GpuText(IsGaming ? session?.KilledGpuBytes ?? 0 : gpuEstimated, "+ {0} GPU");
         UpdateStats();
     }
+
+    /// <summary>Graphics memory per row and for what a switch would close, from the last refresh.</summary>
+    private IReadOnlyDictionary<string, long> gpuByRow = new Dictionary<string, long>();
+    private long gpuEstimated;
 
     // "after" alone left people asking "after what?"
     private const string ReopensAfter = "reopens when you're back", OpensAfter = "opens when you're back";
@@ -1135,6 +1174,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         FreeRamText = IsGaming ? "11.4 GB" : "8.2 GB";
         AppsText = IsGaming ? "0 open" : "4 open";
         ThirdValue = "3.2 GB";
+        ThirdDetail = "+ 1.4 GB GPU";
+        FreeRamDetail = "of 31.9 GB";
+        AppsDetail = IsGaming ? "" : "using 5.1 GB";
     }
 
     private void SyncSuggestions(IReadOnlyList<SuggestionRow> wanted)

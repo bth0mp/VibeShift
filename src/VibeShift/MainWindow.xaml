@@ -57,18 +57,24 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource Label}" Text="FREE RAM" />
                         <TextBlock Text="{Binding FreeRamText}" FontSize="19" FontWeight="SemiBold" Margin="0,3,0,0" />
+                        <TextBlock Text="{Binding FreeRamDetail}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}" Margin="4">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Label}" Text="AI APPS" />
                         <TextBlock Text="{Binding AppsText}" FontSize="19" FontWeight="SemiBold" Margin="0,3,0,0" />
+                        <TextBlock Text="{Binding AppsDetail}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}" Margin="4">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Label}" Text="{Binding ThirdLabel}" />
                         <TextBlock Text="{Binding ThirdValue}" FontSize="19" FontWeight="SemiBold" Margin="0,3,0,0" Foreground="{DynamicResource HighlightBrush}" />
+                        <!-- the graphics memory that goes with it: what a game wants most -->
+                        <TextBlock Text="{Binding ThirdDetail}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0"
+                                   ToolTip="Graphics memory (VRAM) these apps are holding. Games need it more than RAM."
+                                   Visibility="{Binding HasThirdDetail, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Border>
             </UniformGrid>

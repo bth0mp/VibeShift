@@ -32,6 +32,7 @@ public sealed class StateTests : IDisposable
         Assert.True(Store().LoadSettings().KeepAppsThatAsk);
         Assert.Empty(Store().LoadSession()!.LeftOpen);
         Assert.False(Store().LoadSettings().CloseGameAppsAfter); // 2026-11-30: off, so an update closes nothing new
+        Assert.Equal(0, Store().LoadSession()!.KilledGpuBytes);
         Assert.Empty(Store().LoadSession()!.OpenedForGame);
 
         File.WriteAllText(Path.Combine(dir, "settings.json"), "{\"KeepAppsThatAsk\": false}");

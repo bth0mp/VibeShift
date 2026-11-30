@@ -29,7 +29,7 @@ The first time you run it, Windows may show **"Windows protected your PC"**. Cli
 2. Stops leftover MCP servers.
 3. Shuts down WSL and Docker, if you've switched them on.
 4. Pauses a couple of Windows background services, if you've turned on [Extra boost](#extra-boost).
-5. Shows how much RAM was freed.
+5. Shows how much RAM was freed, and how much graphics memory (VRAM) with it. A local model in Ollama or LM Studio can hold most of your graphics card.
 
 **Back to vibe coding**
 

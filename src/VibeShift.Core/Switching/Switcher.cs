@@ -161,6 +161,9 @@ public sealed class Switcher(JsonStore store)
             int n = plan.Close.Count;
             progress?.Report($"Closing {n} app{(n == 1 ? "" : "s")}...");
         }
+        // Graphics memory is read before anything closes: afterwards there is nothing left to read it from.
+        IReadOnlyDictionary<int, long> gpu = new Dictionary<int, long>();
+        Step("read graphics memory", () => gpu = GpuMemory.ByProcess());
         var (targets, leftOpen) = CloseNow(all, plan, s.ForceCloseSeconds, s.KeepAppsThatAsk);
         // Still on the reopen list: answered and closed while gaming, the app comes back with the rest.
         session.LeftOpen.AddRange(leftOpen.Select(e => e.Id));
@@ -190,10 +193,13 @@ public sealed class Switcher(JsonStore store)
         // ponytail: fixed 1 s settle before measuring; poll free RAM until stable if FREED reads low
         Thread.Sleep(1000);
         session.AvailAfter = ProcessQuery.AvailableRamBytes();
-        session.KilledBytes = targets.Where(IsGone).Sum(p => p.PrivateBytes);
+        var gone = targets.Where(IsGone).ToList();
+        session.KilledBytes = gone.Sum(p => p.PrivateBytes);
+        session.KilledGpuBytes = gone.Sum(p => gpu.GetValueOrDefault(p.Pid));
         Step("save session", () => store.SaveSession(session));
         Log.Write($"Gaming mode ({(automatic ? "auto" : "manual")}): closed [{string.Join(", ", session.ClosedEntryIds.Except(session.LeftOpen))}], " +
-                  $"services [{string.Join(", ", session.StoppedServices)}], freed {Format.Bytes(session.Freed)}");
+                  $"services [{string.Join(", ", session.StoppedServices)}], freed {Format.Bytes(session.Freed)}" +
+                  (session.KilledGpuBytes > 0 ? $" and {Format.Bytes(session.KilledGpuBytes)} of graphics memory" : ""));
 
         // Game-time apps (Discord, OBS...) open after the RAM was measured, so FREED shows what closing gained.
         var gameApps = SwitchPlanner.PlanVibeLaunch(new SessionState(), Running(s), s.GameApps, LaunchTargets(s));

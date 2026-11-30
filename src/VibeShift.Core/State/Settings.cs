@@ -176,6 +176,9 @@ public sealed class SessionState
     /// <summary>Private RAM of the processes actually killed.</summary>
     public long KilledBytes { get; set; }
 
+    /// <summary>Graphics memory those processes held just before they were closed (0 where Windows doesn't count it).</summary>
+    public long KilledGpuBytes { get; set; }
+
     /// <summary>
     /// What the FREED tile shows: the measured gain in free RAM, or what was killed if that's larger
     /// (a game loading during the measurement can eat the measured gain).

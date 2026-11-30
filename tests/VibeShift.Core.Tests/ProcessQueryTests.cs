@@ -111,6 +111,25 @@ public class ProcessQueryTests
     [Fact]
     public void Ram_is_sane() => Assert.InRange(ProcessQuery.AvailableRamBytes(), 1, ProcessQuery.TotalRamBytes());
 
+    [Fact] // Windows counts graphics memory per process and per graphics card: a process's cards are added up
+    public void Graphics_memory_is_added_up_per_process()
+    {
+        var byProcess = GpuMemory.ByProcess(
+        [
+            ("pid_2912_luid_0x00000000_0x00016221_phys_0", 5_000_000_000), // on the graphics card
+            ("pid_2912_luid_0x00000000_0x0001A2B3_phys_0", 100_000_000),   // the same process, on the built-in one
+            ("pid_5936_luid_0x00000000_0x00016221_phys_0", 650_000_000),
+            ("not a process", 1), ("pid_x_luid_0", 1), ("pid_77_luid_0x0_0x1_phys_0", -5), // nothing to count
+        ]);
+        Assert.Equal(2, byProcess.Count);
+        Assert.Equal(5_100_000_000, byProcess[2912]);
+        Assert.Equal(650_000_000, byProcess[5936]);
+    }
+
+    [Fact] // the real counters: there may be none (a PC or a build server with no graphics card), but never nonsense
+    public void Graphics_memory_from_Windows_is_sane() =>
+        Assert.All(GpuMemory.ByProcess(), process => Assert.True(process.Key > 0 && process.Value > 0));
+
     [Fact] // when this sign-in began = the oldest process in the logon session; other sessions and odd entries don't count
     public void Sign_in_time_is_the_oldest_process_in_the_session()
     {
