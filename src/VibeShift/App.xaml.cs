@@ -154,6 +154,9 @@ public partial class App : Application
             if (quitting) return;
             ev.Cancel = true;
             window.Hide();
+            // The first time only: the window is gone, the app isn't, and nothing on screen says so.
+            if (vm.FirstTimeInTray())
+                tray?.Notify("VibeShift is still running", "It's by the clock, under the ^ arrow if you can't see it. Right-click it to switch modes or quit.", ShowWindow);
             Dispatcher.BeginInvoke(TrimMemory, DispatcherPriority.ApplicationIdle);
         };
         tray = new Tray(ShowWindow, () => vm.ToggleModeAsync(automatic: false), QuitFromTray,

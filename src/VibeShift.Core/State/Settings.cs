@@ -25,6 +25,12 @@ public sealed class Settings
     /// <summary>Exes the user said aren't games ("Not a game"): never detected, even inside a game library.</summary>
     public List<string> NotGames { get; set; } = [];
     public bool AutoMode { get; set; }
+
+    /// <summary>
+    /// The one-time notice that closing the window leaves VibeShift running by the clock has been shown. Without it,
+    /// a first-time user takes the app for closed, and Auto mode later closes their apps "by itself".
+    /// </summary>
+    public bool ToldAboutTray { get; set; }
     public bool StartWithWindows { get; set; }
     public bool ExtraBoost { get; set; }
     public int ForceCloseSeconds { get; set; } = 5;

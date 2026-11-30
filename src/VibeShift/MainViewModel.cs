@@ -734,6 +734,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public string Version => "VibeShift " + typeof(MainViewModel).Assembly.GetName().Version!.ToString(3);
 
+    /// <summary>True once, the first time the window is closed to the tray: that is when to say it is still running.</summary>
+    public bool FirstTimeInTray()
+    {
+        if (demo || Settings.ToldAboutTray) return false;
+        Settings.ToldAboutTray = true;
+        store.SaveSettings(Settings); // not SaveSettings(): nothing the game watcher or hotkeys care about changed
+        return true;
+    }
+
     /// <summary>"1.10.1+07e86b4": the version and the commit this exe was built from.</summary>
     public static string Build { get; } = Format.Build(
         (Attribute.GetCustomAttribute(typeof(MainViewModel).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))

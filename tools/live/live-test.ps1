@@ -262,6 +262,16 @@ try {
         return
     }
 
+    'Closing the window'
+    Stop-IfGame
+    Reset; Write-Settings
+    $vs = Start-Copy @()
+    $top = $ae::RootElement.FindFirst($scope::Children, (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $vs.Id)))
+    $top.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    $told = { (Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).ToldAboutTray -eq $true }
+    Check 'closing the window keeps VibeShift running, and the first time is remembered as said' ((Wait-Until 10 $told) -and -not $vs.HasExited)
+    Stop-Copy $vs
+
     'Quit from the tray'
     Stop-IfGame
     Write-Settings

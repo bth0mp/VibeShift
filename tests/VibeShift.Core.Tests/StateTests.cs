@@ -34,6 +34,7 @@ public sealed class StateTests : IDisposable
         Assert.False(Store().LoadSettings().CloseGameAppsAfter); // 2026-11-30: off, so an update closes nothing new
         Assert.Equal(0, Store().LoadSession()!.KilledGpuBytes);
         Assert.Empty(Store().LoadSettings().GamesPlayed);
+        Assert.False(Store().LoadSettings().ToldAboutTray); // said once, the first time the window is closed
         Assert.Empty(Store().LoadSession()!.OpenedForGame);
 
         File.WriteAllText(Path.Combine(dir, "settings.json"), "{\"KeepAppsThatAsk\": false}");
