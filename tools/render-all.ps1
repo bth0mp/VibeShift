@@ -13,8 +13,10 @@ $failed = @()
 $drawn = 0
 foreach ($theme in 'dark', 'light', 'contrast') {
     foreach ($page in 'home', 'vibe', 'apps', 'settings', 'quit') {
-        foreach ($demo in 'coding', 'gaming') {
-            if ($page -eq 'quit' -and $demo -eq 'coding') { continue } # the dialog only exists in gaming mode
+        # 'asked' is gaming mode with one app left open because it asked a question: Home and Apps show it
+        foreach ($demo in 'coding', 'gaming', 'asked') {
+            if ($page -eq 'quit' -and $demo -ne 'gaming') { continue } # the dialog only exists in gaming mode
+            if ($demo -eq 'asked' -and $page -notin 'home', 'apps') { continue }
             $png = Join-Path $Out "$theme-$page-$demo.png"
             Remove-Item $png -ErrorAction SilentlyContinue
             $p = Start-Process $Exe -ArgumentList '--screenshot', "`"$png`"", '--theme', $theme, '--page', $page, '--demo', $demo -PassThru

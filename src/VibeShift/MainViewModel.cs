@@ -1177,9 +1177,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     /// <summary>
     /// Fills the mockup's sample numbers, for --screenshot. <paramref name="iconNames"/>: row id to exe path or
-    /// shell:AppsFolder name, to draw real icons in place of the letters.
+    /// shell:AppsFolder name, to draw real icons in place of the letters. <paramref name="asked"/>: gaming mode with
+    /// one app (Cursor) left open because it asked a question, so that state can be looked at too.
     /// </summary>
-    public void LoadDemo(Mode demoMode, IReadOnlyDictionary<string, string>? iconNames = null)
+    public void LoadDemo(Mode demoMode, IReadOnlyDictionary<string, string>? iconNames = null, bool asked = false)
     {
         Mode = demoMode;
         // Read on a worker thread, as a refresh does, so a render shows what the running app would.
@@ -1193,22 +1194,30 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var (id, bytes, on) in sample)
         {
             var row = Row(AppCatalog.BuiltIn.Single(e => e.Id == id));
+            bool leftOpen = asked && IsGaming && id == "cursor";
             row.SetIsOnSilently(on);
             row.SetIsVibeSilently(id is "claude-desktop" or "chatgpt");
-            row.IsRunning = IsCoding || !on;
+            row.IsRunning = IsCoding || !on || leftOpen;
             row.ShowToggle = IsCoding;
-            row.RamText = Format.Bytes(bytes);
+            // one row with graphics memory, so that text is in the pictures too
+            row.RamText = Format.Bytes(bytes) + (id == "claude-desktop" ? GpuText(450L << 20, " \u00b7 {0} GPU") : "");
             row.Icon = IconOf(row.Entry);
-            row.IsDimmed = IsGaming && on;
-            row.Tag = !IsGaming ? "" : !on ? "left running" : id == "mcp" ? "come back when their app restarts" : ReopensAfter;
+            row.IsDimmed = IsGaming && on && !leftOpen;
+            row.Tag = !IsGaming ? "" : leftOpen ? AppRow.Asked : !on ? "left running" : id == "mcp" ? "come back when their app restarts" : ReopensAfter;
             list.Add(row);
+        }
+        if (asked && IsGaming)
+        {
+            session = new SessionState { LeftOpen = { "cursor" } };
+            Raise(nameof(LeftOpenText));
+            Raise(nameof(HasLeftOpen));
         }
         Sync(HomeRows, list);
         Sync(AllRows, list);
-        SyncSuggestions([new(@"C:\Spotify\Spotify.exe", "Spotify", "412 MB"), new(@"C:\OBS\obs64.exe", "OBS Studio", "386 MB")]);
+        SyncSuggestions([new(@"C:\Spotify\Spotify.exe", "Spotify", "412 MB"), new(@"C:\OBS\obs64.exe", "OBS Studio", "386 MB \u00b7 310 MB GPU")]);
         var vibeSample = new (string Id, string Status)[]
         {
-            ("claude-desktop", "running \u00b7 1.1 GB"), ("chatgpt", "running \u00b7 640 MB"), ("cursor", "closed"), ("ollama", "closed"), ("lmstudio", "closed"),
+            ("claude-desktop", "running \u00b7 1.1 GB \u00b7 450 MB GPU"), ("chatgpt", "running \u00b7 640 MB"), ("cursor", "closed"), ("ollama", "closed"), ("lmstudio", "closed"),
         };
         var vibeList = new List<VibeAppRow>();
         foreach (var (id, status) in vibeSample)
@@ -1235,7 +1244,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatsText = IsGaming ? "In gaming mode for 1 h 12 m" : "Last 7 days: 4 sessions · 18.2 GB freed · 9 h 12 m in gaming mode";
         PowerPlanOptions = [new("", "Don't change"), new("1", "Balanced"), new("2", "High performance"), new("3", "Power saver")];
         FreeRamText = IsGaming ? "11.4 GB" : "8.2 GB";
-        AppsText = IsGaming ? "0 open" : "4 open";
+        AppsText = !IsGaming ? "4 open" : asked ? "1 open" : "0 open";
         ThirdValue = "3.2 GB";
         ThirdDetail = "+ 1.4 GB GPU";
         FreeRamDetail = "of 31.9 GB";

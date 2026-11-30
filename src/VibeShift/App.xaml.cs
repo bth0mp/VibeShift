@@ -664,8 +664,10 @@ public partial class App : Application
         File.Delete(png + ".errors.txt");
         ThemeManager.Apply(theme == "light" ? ThemeChoice.Light : ThemeChoice.Dark, highContrast: theme == "contrast");
         var demoVm = new MainViewModel(new JsonStore(Path.GetTempPath()), new Settings(), demo: true);
-        demoVm.LoadDemo(demoMode == "gaming" ? Mode.Gaming : Mode.Coding,
-            icons is null ? null : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(icons)));
+        // --demo coding | gaming | asked (gaming mode, with one app left open because it asked a question)
+        demoVm.LoadDemo(demoMode is "gaming" or "asked" ? Mode.Gaming : Mode.Coding,
+            icons is null ? null : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(icons)),
+            asked: demoMode == "asked");
         // --page quit: the dialog Quit shows in gaming mode
         Window w = page == "quit" ? new QuitDialog(["Claude", "Wallpaper Engine", "PowerToys"]) : new MainWindow(demoVm);
         w.WindowStartupLocation = WindowStartupLocation.Manual;
