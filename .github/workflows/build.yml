@@ -26,8 +26,9 @@ jobs:
       - name: Render every page
         shell: pwsh
         run: ./tools/render-all.ps1 -Out renders
+      # Pushes to main only, like the exe below: a pull request's pictures are drawn by someone else's code.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && github.event_name == 'push'
         with:
           name: renders
           path: renders/*.png
