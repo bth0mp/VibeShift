@@ -27,8 +27,8 @@ public sealed record GamingPlan(
     public IReadOnlyList<ProcInfo> PoliteCloseRoots { get; init; } = [];
 }
 
-/// <summary>An app not in any row that's using a lot of RAM: one exe, all its processes added up.</summary>
-public sealed record Suggestion(string Path, long Bytes, int Processes);
+/// <summary>An app not in any row that's using a lot of RAM or graphics memory: one exe, all its processes added up.</summary>
+public sealed record Suggestion(string Path, long Bytes, int Processes, long GpuBytes = 0);
 
 /// <summary>Every switching decision, as pure functions over a snapshot. The Switcher only carries them out.</summary>
 public static class SwitchPlanner
@@ -185,21 +185,24 @@ public static class SwitchPlanner
         Func<int, string?> imagePath,
         Func<ProcInfo, string, bool> excluded,
         int max = 6,
-        long minBytes = 100L << 20)
+        long minBytes = 100L << 20,
+        IReadOnlyDictionary<int, long>? gpu = null)
     {
         var inRows = detected.SelectMany(d => d.Members).Select(p => p.Pid).ToHashSet();
-        var byExe = new Dictionary<string, (string Path, long Bytes, int Count)>(StringComparer.OrdinalIgnoreCase);
+        var byExe = new Dictionary<string, (string Path, long Bytes, int Count, long Gpu)>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in all)
         {
             if (inRows.Contains(p.Pid) || imagePath(p.Pid) is not { } path || excluded(p, path)) continue;
-            var (_, bytes, count) = byExe.GetValueOrDefault(path, (path, 0L, 0));
-            byExe[path] = (path, bytes + p.PrivateBytes, count + 1);
+            var (_, bytes, count, held) = byExe.GetValueOrDefault(path, (path, 0L, 0, 0L));
+            byExe[path] = (path, bytes + p.PrivateBytes, count + 1, held + (gpu?.GetValueOrDefault(p.Pid) ?? 0));
         }
+        // Enough of either kind of memory gets an app listed (Wallpaper Engine: 75 MB of RAM, 650 MB of graphics
+        // memory), and the two are added up to rank them: a game needs both.
         return byExe.Values
-            .Where(v => v.Bytes >= minBytes)
-            .OrderByDescending(v => v.Bytes)
+            .Where(v => v.Bytes >= minBytes || v.Gpu >= minBytes)
+            .OrderByDescending(v => v.Bytes + v.Gpu)
             .Take(max)
-            .Select(v => new Suggestion(v.Path, v.Bytes, v.Count))
+            .Select(v => new Suggestion(v.Path, v.Bytes, v.Count, v.Gpu))
             .ToList();
     }
 

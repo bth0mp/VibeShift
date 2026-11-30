@@ -243,7 +243,7 @@
                 </Border>
 
                 <StackPanel Visibility="{Binding HasSuggestions, Converter={StaticResource Visible}}">
-                    <TextBlock Style="{StaticResource Label}" Text="USING THE MOST RAM" Margin="0,20,0,4" />
+                    <TextBlock Style="{StaticResource Label}" Text="USING THE MOST MEMORY" Margin="0,20,0,4" />
                     <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
                                Text="Other apps using a lot of memory right now. Add one and Gaming mode will close it too." />
                     <Border Style="{StaticResource Card}">

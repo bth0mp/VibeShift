@@ -388,6 +388,20 @@ public class SwitchPlannerTests
         Assert.Equal(new[] { (@"C:\Spotify\Spotify.exe", 5_000L), (@"C:\Blender\blender.exe", 4_000L) }, s.Select(x => (x.Path, x.Bytes)));
     }
 
+    [Fact] // 2026-11-30: an app can hold little RAM and a lot of graphics memory (Wallpaper Engine here: 75 MB and 653 MB)
+    public void Suggestions_count_graphics_memory_too()
+    {
+        var all = new[] { P(1, 0, "Spotify", bytes: 5_000), P(2, 0, "wallpaper", bytes: 500), P(3, 0, "wallpaper", bytes: 100), P(4, 0, "tiny", bytes: 50) };
+        paths[1] = @"C:\Spotify\Spotify.exe";
+        paths[2] = paths[3] = @"C:\WE\wallpaper.exe";
+        paths[4] = @"C:\Tiny\tiny.exe";
+        var gpu = new Dictionary<int, long> { [2] = 4_000, [3] = 2_000, [4] = 10 };
+        var s = SwitchPlanner.SuggestApps(all, Detect(all), pid => paths.GetValueOrDefault(pid), (_, _) => false, max: 5, minBytes: 1_000, gpu);
+        // under the RAM threshold, well over it in graphics memory: listed, and first, since the two are added up
+        Assert.Equal(new[] { (@"C:\WE\wallpaper.exe", 600L, 6_000L), (@"C:\Spotify\Spotify.exe", 5_000L, 0L) },
+            s.Select(x => (x.Path, x.Bytes, x.GpuBytes)));
+    }
+
     [Fact] // 1.2 vibe apps: opened on the way back even if they weren't closed for gaming
     public void Vibe_apps_open_even_if_they_were_not_closed()
     {

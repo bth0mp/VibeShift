@@ -886,7 +886,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 // The estimate only sums RAM, so it skips the (costly) per-process spare checks.
                 var plan = SwitchPlanner.PlanGaming(all, det, snapshot, automatic: false, self, (_, _) => false);
                 long est = plan.EstimatedBytes;
-                // Graphics memory: per row, and for what a switch would close.
+                // Graphics memory: per row, for what a switch would close, and for the other apps' list below.
                 var gpu = GpuMemory.ByProcess();
                 var rowGpu = det.ToDictionary(d => d.Entry.Id, d => d.Members.Sum(m => gpu.GetValueOrDefault(m.Pid)));
                 long gpuEst = plan.Close.SelectMany(t => t.KillPids).Distinct().Sum(pid => gpu.GetValueOrDefault(pid));
@@ -897,8 +897,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
                         || GameRules.IsGameLauncher(p.Name)
                         || GameRules.IsCandidate(path, roots)
                         || GameRules.IsMyGame(path, snapshot.MyGames)
-                        || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
-                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes)) { Icon = AppIcons.Cached(ReopenTarget.LocalFile(s.Path)) })
+                        || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase), gpu: gpu)
+                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes) + GpuText(s.GpuBytes, " \u00b7 {0} GPU"))
+                        { Icon = AppIcons.Cached(ReopenTarget.LocalFile(s.Path)) })
                     .ToList();
                 // How to start each running app again (for vibe apps). Background-only browsers have no window to restore.
                 var seen = new Dictionary<string, ClosedApp>();
