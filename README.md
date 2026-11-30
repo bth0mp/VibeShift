@@ -33,7 +33,7 @@ The first time you run it, Windows may show **"Windows protected your PC"**. Cli
 
 **Back to vibe coding**
 
-- Reopens the apps VibeShift closed, in the order it closed them, plus your **vibe apps**: anything you've switched to **Open** on the Apps page (Claude and ChatGPT, say) opens every time you come back, even if it wasn't open before. Apps that are already running are skipped.
+- Reopens the apps VibeShift closed, in the order it closed them, plus your **vibe apps**: anything with its **Vibe** switch on, on the Apps page (Claude and ChatGPT, say) opens every time you come back, even if it wasn't open before. Apps that are already running are skipped.
 - **Switch back when my game closes** (on by default) does this for you about 10 seconds after your game exits, even if you clicked Start gaming yourself. A Windows notification tells you what opened.
 - Microsoft Store apps (like Claude and ChatGPT) reopen through Windows, the same way the Start menu opens them.
 - If VibeShift crashes or your PC restarts in the middle of a game, it opens in gaming mode next time, so **Back to vibe coding** still knows what to reopen.
@@ -142,7 +142,8 @@ VibeShift asks an app to close the way its X button does, then waits (5 seconds 
 **What counts as a game:**
 - Any program with a window running from a Steam, Epic, GOG, EA app, Xbox app, Ubisoft Connect, Battle.net or Riot games folder, and Roblox and Minecraft (Java). VibeShift finds those folders automatically.
 - Anything you add under **My games**.
-- Launchers, crash reporters, anti-cheat services, installers and non-game Steam apps such as Wallpaper Engine are ignored.
+- Launchers, crash reporters, anti-cheat services, installers and non-game Steam apps such as Wallpaper Engine are ignored. League of Legends' own client counts as the game (it's where you queue between matches).
+- VibeShift also notes when it sees one of your Play button games running, so **Play** can offer the one you played last.
 - While you're in gaming mode, Home shows what VibeShift sees you playing (**Playing Deadlock**). If that's not a game (an idle game or desktop pet you leave running all day), click **Not a game** and VibeShift ignores it from then on. They're listed under **Not games** in Settings, where you can undo it.
 
 **Your clicks always win:**
@@ -162,10 +163,10 @@ If that second prompt is cancelled, or times out because you weren't at the PC w
 - VibeShift only goes online to check GitHub for updates: when you click **Check for updates**, or by itself (when it starts, then once a day) if you turn that on. No telemetry, no accounts.
 - It runs as a normal app, without admin rights. Only [Extra boost](#extra-boost) asks for admin: when you click Start gaming, and again when VibeShift switches back.
 - Its files live in `%APPDATA%\VibeShift`:
-  - `settings.json`: your choices, and how to start each app VibeShift has seen running (so it can open it for you).
+  - `settings.json`: your choices, how to start each app VibeShift has seen running (so it can open it for you), and when it last saw each of your games running (so the Play button knows which you played last).
   - `session.json`: what to reopen. It only exists while you're in gaming mode.
   - `stats.json`: when your last 90 days of gaming sessions started and ended, and the RAM each one freed.
-  - `vibeshift.log`: a short log of switches and the games VibeShift saw start and close, handy if you open an issue. **Settings → About → Open log folder** takes you there.
+  - `vibeshift.log`: a short log of switches and the games VibeShift saw start and close, handy if you open an issue. When an app is left open because it asked a question, the log notes what kind of window it was showing, never the window's title. **Settings → About → Open log folder** takes you there.
 
 ## Build from source
 
