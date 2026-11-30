@@ -45,6 +45,16 @@ public class ProcessQueryTests
         Assert.Equal("no window", AppWindows.Describe(0x7FFFFFF0)); // what the log says an app left open was showing
     }
 
+    [Fact] // automated review of 423e2a6: the app picks its window's kind, and a line break in one forged a log line
+    public void A_windows_kind_is_cleaned_before_it_is_logged()
+    {
+        Assert.Equal("#32770", AppWindows.Kind("#32770"));
+        Assert.Equal("Chrome_WidgetWin_1", AppWindows.Kind("Chrome_WidgetWin_1"));
+        Assert.Equal("Evil2026-11-30 12:00:00  Gaming mode", AppWindows.Kind("Evil\r\n2026-11-30 12:00:00  Gaming mode"));
+        Assert.Equal(64, AppWindows.Kind(new string('x', 300)).Length);
+        Assert.Equal("?", AppWindows.Kind(""));
+    }
+
     // The window in front while apps are asked to close: 0x10 a game (process 7), 0x20 a question from an app that
     // was asked (process 50), VibeShift itself is process 1.
     private static FrontGuard Guard() => new(selfPid: 1, asked: [50]);

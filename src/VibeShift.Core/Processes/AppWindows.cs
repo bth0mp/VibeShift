@@ -73,7 +73,17 @@ public static class AppWindows
     private static string ClassOf(IntPtr window)
     {
         var name = new char[256];
-        return new string(name, 0, Math.Max(0, Win32.GetClassName(window, name, name.Length)));
+        return Kind(new string(name, 0, Math.Max(0, Win32.GetClassName(window, name, name.Length))));
+    }
+
+    /// <summary>
+    /// A window class name made safe for one log line: the app chooses it, so line breaks and other control
+    /// characters go, and it is cut at 64 characters.
+    /// </summary>
+    public static string Kind(string className)
+    {
+        var clean = new string(className.Where(c => !char.IsControl(c)).Take(64).ToArray());
+        return clean.Length > 0 ? clean : "?";
     }
 
     /// <summary>The window in use right now and the process it belongs to; zero when there is none.</summary>
