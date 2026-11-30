@@ -14,7 +14,8 @@
     <Color x:Key="GlowColor">#8b5cf6</Color>
     <!-- Off switches and scrollbar thumbs: 3.9:1 on white, 3.3:1 on Raised (WCAG 1.4.11 asks 3:1) -->
     <SolidColorBrush x:Key="ToggleOffBrush" Color="#857d9e" />
-    <SolidColorBrush x:Key="CodingDotBrush" Color="#34d399" />
+    <!-- 3.5:1 on the page (the dark theme's #34d399 is 1.8:1 here) -->
+    <SolidColorBrush x:Key="CodingDotBrush" Color="#059669" />
     <SolidColorBrush x:Key="RunningTextBrush" Color="#047857" />
     <SolidColorBrush x:Key="GamingDotBrush" Color="#a855f7" />
     <LinearGradientBrush x:Key="ButtonGradientBrush" StartPoint="0,0" EndPoint="1,1">

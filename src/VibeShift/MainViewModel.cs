@@ -692,7 +692,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
            $"{(names.Count == 1 ? "It" : "They")} asked a question instead of closing, so VibeShift left {(names.Count == 1 ? "it" : "them")} alone.")
         : null;
 
-    public string BoostServicesText => string.Join(", ", Settings.BoostServices);
+    /// <summary>What Extra boost pauses, in plain words; a service VibeShift has no words for keeps its Windows name.</summary>
+    public string BoostServicesText => string.Join(", ", Settings.BoostServices.Select(name => name switch
+    {
+        "SysMain" => "app preloading",
+        "WSearch" => "search indexing",
+        _ => name,
+    }));
+
+    /// <summary>The same services by the names Windows lists them under, for anyone who wants to look them up.</summary>
+    public string BoostServiceNames => "Windows services: " + string.Join(", ", Settings.BoostServices);
 
     public string Version => "VibeShift " + typeof(MainViewModel).Assembly.GetName().Version!.ToString(3);
 
@@ -991,7 +1000,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (IsGaming && !isRunning && !closedIds.Contains(e.Id) && row.IsVibe)
             {
                 row.IsDimmed = true;
-                row.Tag = "opens after"; // a vibe app that wasn't open: it starts when you switch back
+                row.Tag = OpensAfter; // a vibe app that wasn't open: it starts when you switch back
             }
             else if (IsGaming && closedIds.Contains(e.Id) && !isRunning)
             {
@@ -999,7 +1008,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 bool wslOnly = e.Kind == EntryKind.DockerWsl && session!.Closed.All(c => c.EntryId != e.Id);
                 row.Tag = e.Kind == EntryKind.Mcp ? "come back when their app restarts"
                     : wslOnly ? "starts again when needed"
-                    : e.Reopen ? "reopens after" : "";
+                    : e.Reopen ? ReopensAfter : "";
             }
             else
             {
@@ -1007,14 +1016,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 // Closed for gaming but opened again since (Ctrl+Alt+V, the Vibe page, by hand): it isn't closed any more.
                 // Or never closed at all: it answered the close request with a question, and was left open.
                 row.Tag = IsGaming && isRunning
-                    ? (leftOpen.Contains(e.Id) ? "asked a question" : closedIds.Contains(e.Id) ? "open again" : "left running")
-                    : failedReopen.Contains(e.Id) ? "couldn't reopen" : "";
+                    ? (leftOpen.Contains(e.Id) ? AppRow.Asked : closedIds.Contains(e.Id) ? "open again" : "left running")
+                    : failedReopen.Contains(e.Id) ? AppRow.CouldNotReopen : "";
             }
             all.Add(row);
         }
 
         var home = all.Where(r => IsGaming
-            ? r.IsRunning || closedIds.Contains(r.Id) || r.Tag == "opens after"
+            ? r.IsRunning || closedIds.Contains(r.Id) || r.Tag == OpensAfter
             : r.IsRunning || failedReopen.Contains(r.Id)).ToList();
         Sync(AllRows, all);
         Sync(HomeRows, home);
@@ -1026,6 +1035,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ThirdValue = Format.Bytes(IsGaming ? session?.Freed ?? 0 : estimated);
         UpdateStats();
     }
+
+    // "after" alone left people asking "after what?"
+    private const string ReopensAfter = "reopens when you're back", OpensAfter = "opens when you're back";
 
     /// <summary>The icons the last refresh read, by row id.</summary>
     private IReadOnlyDictionary<string, AppIcon?> icons = new Dictionary<string, AppIcon?>();
@@ -1057,7 +1069,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             row.RamText = Format.Bytes(bytes);
             row.Icon = IconOf(row.Entry);
             row.IsDimmed = IsGaming && on;
-            row.Tag = !IsGaming ? "" : !on ? "left running" : id == "mcp" ? "come back when their app restarts" : "reopens after";
+            row.Tag = !IsGaming ? "" : !on ? "left running" : id == "mcp" ? "come back when their app restarts" : ReopensAfter;
             list.Add(row);
         }
         Sync(HomeRows, list);

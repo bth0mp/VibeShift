@@ -109,10 +109,15 @@ public sealed class AppRow : INotifyPropertyChanged
     public string Tag
     {
         get => tag;
-        set { if (Set(ref tag, value)) { Raise(nameof(HasTag)); Raise(nameof(ShowRam)); } }
+        set { if (Set(ref tag, value)) { Raise(nameof(HasTag)); Raise(nameof(ShowRam)); Raise(nameof(NeedsYou)); } }
     }
 
     public bool HasTag => Tag.Length > 0;
+
+    /// <summary>The two tags that are news rather than routine: they are drawn in the highlight colour.</summary>
+    public const string Asked = "asked a question", CouldNotReopen = "couldn't reopen";
+
+    public bool NeedsYou => Tag is Asked or CouldNotReopen;
     public bool ShowRam => !HasTag && RamText.Length > 0;
 
     /// <summary>What screen readers announce for the list item.</summary>

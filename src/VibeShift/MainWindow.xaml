@@ -145,7 +145,7 @@
                         Command="{Binding CloseAllCommand}" IsEnabled="{Binding CanVibeAct}" />
             </UniformGrid>
             <DockPanel Grid.Row="3" Margin="0,0,0,7">
-                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="+ Add" Click="AddVibeApp_Click" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="+ Add app" Click="AddVibeApp_Click" />
                 <TextBlock Style="{StaticResource Label}" Text="YOUR AI APPS" />
             </DockPanel>
             <Border Grid.Row="4" Style="{StaticResource Card}" VerticalAlignment="Top">
@@ -208,17 +208,32 @@
                         <ColumnDefinition Width="46" />
                         <ColumnDefinition Width="22" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="1" Style="{StaticResource Label}" FontSize="9" Text="CLOSE" HorizontalAlignment="Center"
+                    <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="CLOSE" HorizontalAlignment="Center"
                                ToolTip="Close when you start gaming" />
-                    <TextBlock Grid.Column="2" Style="{StaticResource Label}" FontSize="9" Text="GAME" HorizontalAlignment="Center"
+                    <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="GAME" HorizontalAlignment="Center"
                                ToolTip="Open when you start gaming (Discord, OBS...)" />
-                    <TextBlock Grid.Column="3" Style="{StaticResource Label}" FontSize="9" Text="VIBE" HorizontalAlignment="Center"
+                    <TextBlock Grid.Column="3" Style="{StaticResource Label}" Text="VIBE" HorizontalAlignment="Center"
                                ToolTip="Open when you switch back to vibe coding" />
                 </Grid>
                 <TextBlock Text="{Binding AppsMessage}" Foreground="{DynamicResource HighlightBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Visibility="{Binding HasAppsMessage, Converter={StaticResource Visible}}" />
                 <Border Style="{StaticResource Card}">
-                    <ItemsControl ItemsSource="{Binding AllRows}" Margin="0,-1,0,0" ItemTemplate="{DynamicResource AppsRowTemplate}" />
+                    <Grid ClipToBounds="True">
+                        <ItemsControl ItemsSource="{Binding AllRows}" Margin="0,-1,0,0" ItemTemplate="{DynamicResource AppsRowTemplate}" />
+                        <TextBlock Text="Nothing here yet. Open your AI apps once, or use + Add app." Foreground="{DynamicResource MutedBrush}"
+                                   TextWrapping="Wrap" Margin="14,14">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AllRows.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
                 </Border>
 
                 <StackPanel Visibility="{Binding HasSuggestions, Converter={StaticResource Visible}}">
@@ -226,6 +241,7 @@
                     <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
                                Text="Other apps using a lot of memory right now. Add one and Gaming mode will close it too." />
                     <Border Style="{StaticResource Card}">
+                        <Grid ClipToBounds="True">
                         <ItemsControl ItemsSource="{Binding Suggestions}" Margin="0,-1,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -242,6 +258,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </Grid>
                     </Border>
                 </StackPanel>
             </StackPanel>
@@ -295,8 +312,13 @@
                                 <DataTemplate>
                                     <DockPanel Margin="0,3,0,0">
                                         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="RemoveGame_Click"
-                                                ToolTip="Remove" AutomationProperties.Name="{Binding StringFormat='Remove {0}'}" />
-                                        <TextBlock Text="{Binding}" ToolTip="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12" />
+                                                ToolTip="Remove" AutomationProperties.Name="{Binding Converter={StaticResource PathPart}, StringFormat='Remove {0}'}" />
+                                        <!-- the game's name first: a full path was cut off before it got that far -->
+                                        <TextBlock ToolTip="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12">
+                                            <Run Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}}" /><Run Text="   " /><Run
+                                                 Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}, ConverterParameter=folder}"
+                                                 Foreground="{DynamicResource MutedBrush}" FontSize="11" />
+                                        </TextBlock>
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -311,8 +333,13 @@
                                     <DataTemplate>
                                         <DockPanel Margin="0,3,0,0">
                                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="RemoveNotGame_Click"
-                                                    ToolTip="Remove" AutomationProperties.Name="{Binding StringFormat='Remove {0}'}" />
-                                            <TextBlock Text="{Binding}" ToolTip="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12" />
+                                                    ToolTip="Remove" AutomationProperties.Name="{Binding Converter={StaticResource PathPart}, StringFormat='Remove {0}'}" />
+                                            <!-- the game's name first: a full path was cut off before it got that far -->
+                                            <TextBlock ToolTip="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12">
+                                                <Run Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}}" /><Run Text="   " /><Run
+                                                     Text="{Binding Mode=OneWay, Converter={StaticResource PathPart}, ConverterParameter=folder}"
+                                                     Foreground="{DynamicResource MutedBrush}" FontSize="11" />
+                                            </TextBlock>
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -408,11 +435,11 @@
                 <TextBlock Style="{StaticResource Label}" Text="EXTRA BOOST" Margin="0,18,0,7" />
                 <Border Style="{StaticResource Tile}">
                     <DockPanel>
-                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ExtraBoost}" VerticalAlignment="Top" Margin="0,2,0,0"
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ExtraBoost}" VerticalAlignment="Center"
                                   AutomationProperties.Name="Extra boost" />
                         <StackPanel Margin="0,0,12,0">
                             <TextBlock Text="Extra boost" />
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0">
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" ToolTip="{Binding BoostServiceNames}">
                                 <Run Text="Also pauses Windows background services (" /><Run Text="{Binding BoostServicesText, Mode=OneWay}" /><Run
                                      Text=") while you game. Windows asks for admin permission when you click Start gaming and again when you switch back. Auto mode skips this, so nothing pops up over your game." />
                             </TextBlock>
@@ -483,7 +510,18 @@
                                Visibility="{Binding ShowRam, Converter={StaticResource Visible}}" />
                     <Border Grid.Column="2" Style="{StaticResource Pill}" VerticalAlignment="Center"
                             Visibility="{Binding HasTag, Converter={StaticResource Visible}}">
-                        <TextBlock Text="{Binding Tag}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" />
+                        <TextBlock Text="{Binding Tag}" FontSize="10.5">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding NeedsYou}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource HighlightBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Border>
                     <CheckBox Grid.Column="3" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center"
                               AutomationProperties.Name="{Binding Name, StringFormat='Close {0} when gaming'}"
@@ -516,8 +554,19 @@
                          no room and pushed the switches out of their columns. -->
                     <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Tag}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
-                                   Visibility="{Binding HasTag, Converter={StaticResource Visible}}" />
+                        <TextBlock Text="{Binding Tag}" FontSize="10.5" TextWrapping="Wrap"
+                                   Visibility="{Binding HasTag, Converter={StaticResource Visible}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding NeedsYou}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource HighlightBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                     <TextBlock Grid.Column="2" Text="{Binding RamText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"
                                Visibility="{Binding ShowRam, Converter={StaticResource Visible}}" />

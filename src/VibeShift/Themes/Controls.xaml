@@ -3,13 +3,27 @@
 
     <BooleanToVisibilityConverter x:Key="Visible" />
     <local:InverseVisibility x:Key="Hidden" xmlns:local="clr-namespace:VibeShift" />
+    <local:PathPart x:Key="PathPart" xmlns:local="clr-namespace:VibeShift" />
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- Keyboard focus: a ring in the text colour, so it shows on every theme. The stock one is a dotted black
+         line, which can't be seen on the dark theme. -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="9" RadiusY="9" StrokeThickness="1.5" Stroke="{DynamicResource TextBrush}" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- Pill switch: outlined with a small knob when off, filled accent with a white knob when on (state shows by
          shape, not only colour); a separate ring for keyboard focus, since a border would vanish into the on track -->
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -50,6 +64,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Height" Value="46" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -81,6 +96,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Height" Value="46" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -107,6 +123,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Height" Value="38" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -137,6 +154,7 @@
                 <Style TargetType="ListBoxItem">
                     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                     <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
@@ -171,6 +189,7 @@
         <Setter Property="Foreground" Value="{DynamicResource HighlightBrush}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -254,6 +273,7 @@
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="24" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -298,6 +318,7 @@
                     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
                     <Setter Property="FontSize" Value="12" />
                     <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
@@ -369,6 +390,7 @@
         <Setter Property="Height" Value="38" />
         <Setter Property="Margin" Value="0,0,0,6" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">

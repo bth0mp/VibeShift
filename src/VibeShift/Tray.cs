@@ -66,8 +66,9 @@ public sealed class Tray : IDisposable
         var startItem = new ToolStripMenuItem("When a game starts");
         foreach (var (choice, label) in new[]
                  {
-                     (MainViewModel.GameStart.Off, "Do nothing"), (MainViewModel.GameStart.Ask, "Ask me"),
-                     (MainViewModel.GameStart.Auto, "Switch automatically"),
+                     // the same three words as the Settings page
+                     (MainViewModel.GameStart.Off, "Off"), (MainViewModel.GameStart.Ask, "Ask me"),
+                     (MainViewModel.GameStart.Auto, "Automatic"),
                  })
             startItem.DropDownItems.Add(new ToolStripMenuItem(label, null, (_, _) => setGameStart(choice)) { Tag = choice });
         startItem.DropDownOpening += (_, _) =>
