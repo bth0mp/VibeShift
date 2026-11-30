@@ -25,11 +25,21 @@ public static partial class ReopenTarget
         return exists(stub) ? stub : exePath;
     }
 
+    [GeneratedRegex(@"^[A-Za-z0-9._-]+![A-Za-z0-9._-]+$")]
+    private static partial Regex PackagedAppId();
+
     /// <summary>
     /// The name Windows' shell knows the app's icon by: a packaged app's Start menu entry (its exe path changes
-    /// with every update), else its exe. Null when there is neither.
+    /// with every update), else its exe. Null when there is neither, and when the name isn't plainly one of the
+    /// two: the shell reads other shapes its own way (a share it would sign in to, another shell folder), and
+    /// both names can come from settings.json.
     /// </summary>
-    public static string? IconName(ClosedApp app) => app.Aumid is { } aumid ? @"shell:AppsFolder\" + aumid : app.ExePath;
+    public static string? IconName(ClosedApp app) =>
+        app.Aumid is { } aumid ? PackagedAppId().IsMatch(aumid) ? @"shell:AppsFolder\" + aumid : null : LocalFile(app.ExePath);
+
+    /// <summary>The path if it is a full path on a drive letter (C:\...), else null.</summary>
+    public static string? LocalFile(string? path) =>
+        path is { Length: > 3 } && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '\\' ? path : null;
 
     /// <summary>
     /// Packaged (Store/MSIX) apps can't be started from their WindowsApps exe path, so they go through the

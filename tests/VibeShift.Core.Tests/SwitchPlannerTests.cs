@@ -516,4 +516,17 @@ public class SwitchPlannerTests
         Assert.Equal(@"C:\Apps\cursor\Cursor.exe", ReopenTarget.IconName(new("cursor", "Cursor", @"C:\Apps\cursor\Cursor.exe", null)));
         Assert.Null(ReopenTarget.IconName(new("mcp", "MCP servers", null, null)));
     }
+
+    [Theory] // the icon name goes to Windows' shell, which reads other shapes its own way: a share, another shell folder
+    [InlineData(@"\\server\share\app.exe", null)]
+    [InlineData("//server/share/app.exe", null)]
+    [InlineData(@"\\?\C:\Apps\app.exe", null)]
+    [InlineData("app.exe", null)]
+    [InlineData(@"C:app.exe", null)]
+    [InlineData(null, @"Claude_pzs8sxrjxfjjc!Claude\..\..\Elsewhere")]
+    [InlineData(null, "Claude_pzs8sxrjxfjjc")]
+    [InlineData(null, "Claude pzs8sxrjxfjjc!Claude")]
+    [InlineData(@"C:\Apps\app.exe", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}")]
+    public void A_name_the_shell_would_read_as_something_else_gets_no_icon(string? exe, string? aumid) =>
+        Assert.Null(ReopenTarget.IconName(new("x", "X", exe, aumid)));
 }

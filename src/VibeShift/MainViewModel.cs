@@ -841,7 +841,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                         || GameRules.IsCandidate(path, roots)
                         || GameRules.IsMyGame(path, snapshot.MyGames)
                         || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
-                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes)) { Icon = AppIcons.For(s.Path) })
+                    .Select(s => new SuggestionRow(s.Path, AppCatalog.Custom(s.Path).Name, Format.Bytes(s.Bytes)) { Icon = AppIcons.For(ReopenTarget.LocalFile(s.Path)) })
                     .ToList();
                 // How to start each running app again (for vibe apps). Background-only browsers have no window to restore.
                 var seen = new Dictionary<string, ClosedApp>();

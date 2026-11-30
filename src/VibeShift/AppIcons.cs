@@ -24,10 +24,16 @@ internal static class AppIcons
     private static readonly ConcurrentDictionary<string, AppIcon?> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// <paramref name="shellName"/>: an exe path, or shell:AppsFolder\{AUMID} for a Store app. The first call for a
-    /// name asks the shell (milliseconds, sometimes more: keep it off the UI thread); later calls answer from memory.
+    /// <paramref name="shellName"/>: an exe path, or shell:AppsFolder\{AUMID} for a Store app, as
+    /// ReopenTarget.IconName and LocalFile hand them out (they turn away anything else). The first call for a name
+    /// asks the shell (milliseconds, sometimes more: keep it off the UI thread); later calls answer from memory.
     /// </summary>
-    public static AppIcon? For(string? shellName) => shellName is null ? null : Cache.GetOrAdd(shellName, Load);
+    public static AppIcon? For(string? shellName)
+    {
+        if (shellName is null) return null;
+        if (Cache.Count > 400) Cache.Clear(); // ponytail: a blunt cap; nobody has 400 different apps in these lists
+        return Cache.GetOrAdd(shellName, Load);
+    }
 
     private static AppIcon? Load(string shellName)
     {
@@ -46,16 +52,20 @@ internal static class AppIcons
             }
             finally { Marshal.ReleaseComObject(item); }
         }
-        catch (Exception e) when (e is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
+        catch (Exception)
         {
-            return null; // a shell extension misbehaving is no reason to lose the list
+            // Everything, on purpose: the shell runs other people's icon handlers in this process, and no failure
+            // of theirs is a reason to lose the list. The row keeps its letter.
+            return null;
         }
     }
 
     /// <summary>The shell hands back a 32-bit bitmap with the transparency already multiplied in.</summary>
     private static AppIcon? ToImage(IntPtr bitmap)
     {
-        if (GetObject(bitmap, Marshal.SizeOf<BITMAP>(), out var size) == 0 || size.Width <= 0 || size.Height <= 0) return null;
+        // Pixels x Pixels was asked for. Anything else is refused before its size is used to size a buffer.
+        if (GetObject(bitmap, Marshal.SizeOf<BITMAP>(), out var size) == 0
+            || size.Width is <= 0 or > 4 * Pixels || size.Height is <= 0 or > 4 * Pixels) return null;
         var header = new BITMAPINFOHEADER
         {
             Size = Marshal.SizeOf<BITMAPINFOHEADER>(), Width = size.Width, Height = -size.Height, // negative: top row first
