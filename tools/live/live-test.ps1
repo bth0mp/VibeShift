@@ -13,8 +13,14 @@ if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Run this with Windows PowerS
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $exe = Join-Path $repo 'src\VibeShift\bin\Release\net10.0-windows\VibeShift.exe'
 if (-not (Test-Path $exe)) { throw "Build first: $exe is missing" }
-& dotnet fsi (Join-Path $PSScriptRoot 'game-now.fsx')
-if ($LASTEXITCODE -ne 0) { throw 'A game is running: not popping test windows over it' }
+# Looked at again before every section: a game can start while this runs (it did on 2026-11-30, a minute into a
+# six-minute run), and the windows these checks open must not keep coming up over it. A game running also fails
+# the checks that wait for "the game" to start or close.
+function Stop-IfGame {
+    & dotnet fsi (Join-Path $PSScriptRoot 'game-now.fsx') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'A game is running: not popping test windows over it. Run this again once it has closed.' }
+}
+Stop-IfGame
 if (Get-Process charmap -ErrorAction SilentlyContinue) { throw 'Character Map is already open: close it first (the test opens and closes it)' }
 $charmap = Join-Path $env:WINDIR 'System32\charmap.exe'
 # Every built-in row is switched off below. A row added to the catalog and not to this list would be closed for real.
@@ -177,6 +183,7 @@ $leftOpen = 'Left open (asked a question): [AsksToSave]'
 $vs = $null
 try {
     'Apps that ask before closing'
+    Stop-IfGame
     $app = Switch-With 'ask'
     Check 'an app showing "Save changes?" is left open, and logged' (-not $app.HasExited -and (Logged $leftOpen))
     Check '...and the log says a box was on top of its window' ((Logged 'Still open after being asked to close: AsksToSave, showing ') -and (Logged '; on top of it: #32770'))
@@ -213,6 +220,7 @@ try {
     $app = Switch-With 'ask' @{ KeepAppsThatAsk = $false }
     Check 'with the setting off, an app that asks is force-closed' ($app.WaitForExit(3000) -and -not (Logged 'Left open'))
     Stop-Copy $vs; Close-StandIns
+    Stop-IfGame
     # Game apps: the stand-in is opened for gaming, and closed again on the way back only when that is switched on.
     $gameApp = 'custom:' + $standIn.ToLowerInvariant()
     foreach ($closeAfter in $true, $false) {
@@ -253,6 +261,7 @@ try {
     }
 
     'Quit from the tray'
+    Stop-IfGame
     Write-Settings
     $vs = Start-Copy
     Click (TrayMenu $vs 'Quit')
@@ -282,6 +291,7 @@ try {
     Check 'both kinds of quit are logged' ((Logged 'Quit in gaming mode: apps left closed') -and [bool](Select-String -Path $log -Pattern '  Quit$' -Quiet))
 
     'Command line'
+    Stop-IfGame
     Reset; Write-Settings
     $vs = Start-Copy
     & $exe --gaming; Check '--gaming switches the running copy to gaming mode' (Wait-Until 20 { Test-Path $session })
@@ -302,6 +312,7 @@ try {
     Stop-Copy $vs
 
     'Tray: When a game starts'
+    Stop-IfGame
     Reset; Write-Settings
     $vs = Start-Copy
     $menu = TrayMenu $vs 'When a game starts'
@@ -313,6 +324,7 @@ try {
     Stop-Copy $vs
 
     'Ask me'
+    Stop-IfGame
     Reset; Write-Settings @{ AskOnGameStart = $true; MyGames = @($charmap) }
     $vs = Start-Copy
     Start-Process $charmap
@@ -323,6 +335,7 @@ try {
     Stop-Copy $vs
 
     'Starting up in gaming mode'
+    Stop-IfGame
     Reset; Write-Settings @{ ReturnWhenGameCloses = $true }
     Write-Session ([DateTime]::UtcNow.AddMinutes(-1))
     $vs = Start-Copy
