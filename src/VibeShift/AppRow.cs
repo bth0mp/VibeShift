@@ -103,13 +103,22 @@ public sealed class AppRow : INotifyPropertyChanged
     public string RamText
     {
         get => ramText;
-        set { if (Set(ref ramText, value)) Raise(nameof(ShowRam)); }
+        set { if (Set(ref ramText, value)) { Raise(nameof(ShowRam)); Raise(nameof(Detail)); Raise(nameof(HasDetail)); } }
     }
+
+    /// <summary>The Apps page's line under the name: the tag when there is one, else the RAM.</summary>
+    public string Detail => HasTag ? Tag : RamText;
+
+    public bool HasDetail => Detail.Length > 0;
 
     public string Tag
     {
         get => tag;
-        set { if (Set(ref tag, value)) { Raise(nameof(HasTag)); Raise(nameof(ShowRam)); Raise(nameof(NeedsYou)); } }
+        set
+        {
+            if (!Set(ref tag, value)) return;
+            foreach (var name in new[] { nameof(HasTag), nameof(ShowRam), nameof(NeedsYou), nameof(Detail), nameof(HasDetail) }) Raise(name);
+        }
     }
 
     public bool HasTag => Tag.Length > 0;

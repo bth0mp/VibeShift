@@ -547,19 +547,19 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition />
-                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="46" />
                         <ColumnDefinition Width="46" />
                         <ColumnDefinition Width="46" />
                         <ColumnDefinition Width="22" />
                     </Grid.ColumnDefinitions>
                     <ContentControl Style="{StaticResource AppBadge}" />
-                    <!-- The tag goes under the name: beside it, a long one ("come back when their app restarts") left the name
-                         no room and pushed the switches out of their columns. -->
+                    <!-- The RAM, or the tag, goes under the name. Beside it, with three switches after it, the name had
+                         about 80 pixels ("Command-line..."), and a long tag left it none and pushed the switches out
+                         of their columns. -->
                     <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Tag}" FontSize="10.5" TextWrapping="Wrap"
-                                   Visibility="{Binding HasTag, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                        <TextBlock Text="{Binding Detail}" FontSize="10.5" TextWrapping="Wrap"
+                                   Visibility="{Binding HasDetail, Converter={StaticResource Visible}}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
@@ -572,19 +572,17 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{Binding RamText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"
-                               Visibility="{Binding ShowRam, Converter={StaticResource Visible}}" />
-                    <CheckBox Grid.Column="3" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" HorizontalAlignment="Center"
                               ToolTip="Close when you start gaming" AutomationProperties.Name="{Binding Name, StringFormat='Close {0} when gaming'}" />
-                    <CheckBox Grid.Column="4" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsGame}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    <CheckBox Grid.Column="3" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsGame}" VerticalAlignment="Center" HorizontalAlignment="Center"
                               ToolTip="Open when you start gaming (and never close it for gaming)"
                               AutomationProperties.Name="{Binding Name, StringFormat='Open {0} when gaming'}"
                               Visibility="{Binding CanVibe, Converter={StaticResource Visible}}" />
-                    <CheckBox Grid.Column="5" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsVibe}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    <CheckBox Grid.Column="4" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsVibe}" VerticalAlignment="Center" HorizontalAlignment="Center"
                               ToolTip="Open every time you switch back to vibe coding, even if it wasn't open before"
                               AutomationProperties.Name="{Binding Name, StringFormat='Open {0} when vibing'}"
                               Visibility="{Binding CanVibe, Converter={StaticResource Visible}}" />
-                    <Button Grid.Column="6" Style="{StaticResource IconButton}" Content="&#xE711;" Width="22" Click="RemoveApp_Click"
+                    <Button Grid.Column="5" Style="{StaticResource IconButton}" Content="&#xE711;" Width="22" Click="RemoveApp_Click"
                             ToolTip="Remove" AutomationProperties.Name="{Binding Name, StringFormat='Remove {0}'}"
                             Visibility="{Binding IsCustom, Converter={StaticResource Visible}}" />
                 </Grid>
