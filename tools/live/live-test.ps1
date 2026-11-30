@@ -18,7 +18,7 @@ if ($LASTEXITCODE -ne 0) { throw 'A game is running: not popping test windows ov
 if (Get-Process charmap -ErrorAction SilentlyContinue) { throw 'Character Map is already open: close it first (the test opens and closes it)' }
 $charmap = Join-Path $env:WINDIR 'System32\charmap.exe'
 # Every built-in row is switched off below. A row added to the catalog and not to this list would be closed for real.
-$builtInIds = 'claude-desktop,chatgpt,cursor,windsurf,copilot,m365copilot,ollama,lmstudio,mcp,vscode,docker-wsl,cli-agents,browsers,wallpaper-engine,powertoys,widgets'.Split(',')
+$builtInIds = 'claude-desktop,chatgpt,cursor,windsurf,antigravity,kiro,zed,copilot,m365copilot,ollama,lmstudio,mcp,vscode,visualstudio,docker-wsl,cli-agents,browsers,wallpaper-engine,powertoys,widgets'.Split(',')
 $catalogIds = [regex]::Matches((Get-Content (Join-Path $repo 'src\VibeShift.Core\Catalog\Catalog.cs') -Raw), 'new\("([a-z0-9-]+)",') | ForEach-Object { $_.Groups[1].Value }
 $unknown = @($catalogIds | Where-Object { $builtInIds -notcontains $_ })
 if ($catalogIds.Count -eq 0 -or $unknown.Count -gt 0) { throw "Catalog rows this script doesn't switch off: $($unknown -join ', ') (add them to `$builtInIds)" }
@@ -179,6 +179,7 @@ try {
     'Apps that ask before closing'
     $app = Switch-With 'ask'
     Check 'an app showing "Save changes?" is left open, and logged' (-not $app.HasExited -and (Logged $leftOpen))
+    Check '...and the log says a box was on top of its window' ((Logged 'Still open after being asked to close: AsksToSave, showing ') -and (Logged '; on top of it: #32770'))
     $left = @((Get-Content $session -Raw | ConvertFrom-Json).LeftOpen)
     Check '...and the session says which row' ($left.Count -eq 1 -and $left[0] -like 'custom:*askstosave.exe')
     & $exe # a second start shows the running copy's window
@@ -192,6 +193,7 @@ try {
     Stop-Copy $vs; Close-StandIns
     $app = Switch-With 'inline'
     Check 'an app asking inside its own window is left open' (-not $app.HasExited -and (Logged $leftOpen))
+    Check '...and the log says nothing was on top of its window' (Logged '; on top of it: nothing')
     Stop-Copy $vs; Close-StandIns
     $app = Switch-With 'freeze'
     Check 'a frozen app is force-closed' ($app.WaitForExit(3000) -and -not (Logged 'Left open'))

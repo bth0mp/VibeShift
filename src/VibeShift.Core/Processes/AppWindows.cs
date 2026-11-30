@@ -49,6 +49,33 @@ public static class AppWindows
         Of(pid).Any(window =>
             Win32.SendMessageTimeout(window, Win32.WM_NULL, IntPtr.Zero, IntPtr.Zero, Win32.SMTO_ABORTIFHUNG, 1000, out _) != IntPtr.Zero);
 
+    /// <summary>
+    /// What the process is showing, for the log line about an app left open: the kind (window class) of each of its
+    /// own windows, then of what sits on top of them. A "Save changes?" box is "#32770"; "nothing" on top means the
+    /// app asked inside its own window, or simply didn't close. Kinds only, never titles: a title can hold a file
+    /// name, and the log gets attached to bug reports.
+    /// </summary>
+    public static string Describe(int pid)
+    {
+        var own = new List<string>();
+        var onTop = new List<string>();
+        Win32.EnumWindows((window, _) =>
+        {
+            if (PidOf(window) != pid || !Win32.IsWindowVisible(window)) return true;
+            if (Win32.GetWindow(window, Win32.GW_OWNER) != IntPtr.Zero) onTop.Add(ClassOf(window));
+            else if (!CloakedByApp(window)) own.Add(ClassOf(window));
+            return true;
+        }, IntPtr.Zero);
+        if (own.Count + onTop.Count == 0) return "no window";
+        return $"{string.Join(", ", own.Distinct())}; on top of it: {(onTop.Count > 0 ? string.Join(", ", onTop.Distinct()) : "nothing")}";
+    }
+
+    private static string ClassOf(IntPtr window)
+    {
+        var name = new char[256];
+        return new string(name, 0, Math.Max(0, Win32.GetClassName(window, name, name.Length)));
+    }
+
     /// <summary>The window in use right now and the process it belongs to; zero when there is none.</summary>
     public static (IntPtr Window, int Pid) InFront()
     {

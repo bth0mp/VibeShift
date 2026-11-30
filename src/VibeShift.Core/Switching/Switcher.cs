@@ -333,6 +333,10 @@ public sealed class Switcher(JsonStore store)
         // lost, so it stays, and the user is told.
         // ponytail: an app that minimizes instead of closing reads as asking too; the setting is the way out.
         var asking = keepAsking ? closing.Where(p => !HasExited(p) && AppWindows.Responds(p.Id)).Select(p => p.Id).ToList() : [];
+        // What each one was showing, so a wrong "left open" (an app that never closes its window) can be told from a
+        // real question by reading the log.
+        foreach (var p in closing.Where(p => asking.Contains(p.Id)))
+            Step("describe windows", () => Log.Write($"Still open after being asked to close: {p.ProcessName}, showing {AppWindows.Describe(p.Id)}"));
         foreach (var p in procs) p.Dispose();
         return asking;
     }

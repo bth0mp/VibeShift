@@ -42,6 +42,7 @@ public class ProcessQueryTests
         Assert.Empty(AppWindows.Of(0x7FFFFFF0));
         Assert.False(AppWindows.AskToClose(0x7FFFFFF0));
         Assert.False(AppWindows.Responds(0x7FFFFFF0));
+        Assert.Equal("no window", AppWindows.Describe(0x7FFFFFF0)); // what the log says an app left open was showing
     }
 
     // The window in front while apps are asked to close: 0x10 a game (process 7), 0x20 a question from an app that

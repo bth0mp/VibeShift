@@ -71,6 +71,9 @@ internal static class Win32
     [DllImport("dwmapi.dll")]
     internal static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
 
+    [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode)]
+    internal static extern int GetClassName(IntPtr window, [Out] char[] name, int size);
+
     internal const int SW_RESTORE = 9;
 
     [DllImport("user32.dll")]

@@ -1008,7 +1008,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 bool wslOnly = e.Kind == EntryKind.DockerWsl && session!.Closed.All(c => c.EntryId != e.Id);
                 row.Tag = e.Kind == EntryKind.Mcp ? "come back when their app restarts"
                     : wslOnly ? "starts again when needed"
-                    : e.Reopen ? ReopensAfter : "";
+                    : e.Reopen && session!.Closed.Any(c => c.EntryId == e.Id) ? ReopensAfter : "";
             }
             else
             {

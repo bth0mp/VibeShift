@@ -121,6 +121,11 @@ public class CatalogTests
         Assert.Null(AppCatalog.Match(new ProcInfo(42, 1, "node", 10, 1), AppCatalog.BuiltIn, _ => null,
             _ => "node C:\\nodejs\\node_modules\\npm\\bin\\npm-cli.js install -g @github/copilot"));
 
+    [Fact] // nor is installing it from a downloaded copy whose path happens to hold the package's name
+    public void Installing_Copilot_from_a_folder_is_not_the_agent() =>
+        Assert.Null(AppCatalog.Match(new ProcInfo(42, 1, "node", 10, 1), AppCatalog.BuiltIn, _ => null,
+            _ => "node C:\\nodejs\\node_modules\\npm\\bin\\npm-cli.js install -g C:\\dl\\@github\\copilot\\copilot-1.0.0.tgz"));
+
     [Fact]
     public void Mcp_entry_matches_through_command_line()
     {
