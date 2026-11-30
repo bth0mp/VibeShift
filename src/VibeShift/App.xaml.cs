@@ -655,6 +655,13 @@ public partial class App : Application
     /// </summary>
     private void Screenshot(string png, string theme, string demoMode, string page, bool bottom, double scroll, string? icons)
     {
+        // A binding that finds nothing (a renamed property, a typo in a path) draws a gap and says so only here.
+        // Collected while the page is built: any at all, and the render exits with code 3 and lists them beside the PNG.
+        var bindingErrors = new BindingErrors();
+        PresentationTraceSources.Refresh();
+        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(bindingErrors);
+        File.Delete(png + ".errors.txt");
         ThemeManager.Apply(theme == "light" ? ThemeChoice.Light : ThemeChoice.Dark, highContrast: theme == "contrast");
         var demoVm = new MainViewModel(new JsonStore(Path.GetTempPath()), new Settings(), demo: true);
         demoVm.LoadDemo(demoMode == "gaming" ? Mode.Gaming : Mode.Coding,
@@ -683,8 +690,30 @@ public partial class App : Application
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bmp));
             using (var file = File.Create(png)) encoder.Save(file);
-            Shutdown();
+            if (bindingErrors.Found.Count == 0)
+            {
+                Shutdown();
+                return;
+            }
+            File.WriteAllLines(png + ".errors.txt", bindingErrors.Found);
+            Shutdown(3);
         };
         w.Show();
+    }
+
+    /// <summary>What WPF's data binding complains about while a page is built, one line each.</summary>
+    private sealed class BindingErrors : TraceListener
+    {
+        private string line = "";
+
+        public List<string> Found { get; } = [];
+
+        public override void Write(string? message) => line += message;
+
+        public override void WriteLine(string? message)
+        {
+            Found.Add(line + message);
+            line = "";
+        }
     }
 }
