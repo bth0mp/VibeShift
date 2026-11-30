@@ -19,12 +19,23 @@ public class CatalogTests
         Assert.Null(Match("claude", path: null)); // unreadable path never matches a path rule
     }
 
-    [Fact] // the Store app, not GitHub's copilot.exe running in a terminal
-    public void Copilot_is_the_store_app_only()
+    [Fact] // the Store app is Microsoft's Copilot; a copilot.exe anywhere else is GitHub's agent running in a terminal
+    public void The_two_Copilots_are_told_apart_by_path()
     {
         Assert.Equal("copilot", Match("Copilot", @"C:\Program Files\WindowsApps\Microsoft.Copilot_1.25_x64__8wekyb3d8bbwe\Copilot.exe")?.Id);
-        Assert.Null(Match("copilot", @"C:\Users\u\AppData\Local\Microsoft\WinGet\Packages\GitHub.Copilot\copilot.exe"));
+        Assert.Equal("cli-agents", Match("copilot", @"C:\Users\u\AppData\Local\Microsoft\WinGet\Packages\GitHub.Copilot\copilot.exe")?.Id);
     }
+
+    [Theory] // 2026-11-30: editors this audience runs that had no row
+    [InlineData("devenv", "visualstudio")]
+    [InlineData("Antigravity", "antigravity")]
+    [InlineData("Kiro", "kiro")]
+    [InlineData("Zed", "zed")]
+    public void Editor_rows_match(string name, string id) => Assert.Equal(id, Match(name, @"C:\x\" + name + ".exe")?.Id);
+
+    [Fact] // a row added in an update must not start closing an app its user never chose to have closed
+    public void Rows_added_after_1_10_are_off_by_default() =>
+        Assert.All(AppCatalog.BuiltIn.Where(e => e.Id is "visualstudio" or "antigravity" or "kiro" or "zed"), e => Assert.False(e.DefaultOn));
 
     [Fact]
     public void Names_match_case_insensitively() => Assert.Equal("cursor", Match("cursor", @"C:\x\Cursor.exe")?.Id);
@@ -82,6 +93,7 @@ public class CatalogTests
     [InlineData("node \"C:\\Users\\u\\AppData\\Roaming\\npm\\node_modules\\@anthropic-ai\\claude-code\\cli.js\" --mcp-config m.json")]
     [InlineData("node C:/npm/node_modules/@google/gemini-cli/dist/index.js")]
     [InlineData("node C:\\npm\\node_modules\\@openai\\codex\\bin\\codex.js")]
+    [InlineData("node C:\\npm\\node_modules\\@github\\copilot\\index.js")]
     public void Npm_installed_agents_are_cli_agents(string cmd) =>
         Assert.Equal("cli-agents", AppCatalog.Match(new ProcInfo(42, 1, "node", 10, 1), AppCatalog.BuiltIn, _ => null, _ => cmd)?.Id);
 
@@ -103,6 +115,11 @@ public class CatalogTests
     public void Installing_an_agent_with_npm_is_not_the_agent() =>
         Assert.Null(AppCatalog.Match(new ProcInfo(42, 1, "node", 10, 1), AppCatalog.BuiltIn, _ => null,
             _ => "node C:\\nodejs\\node_modules\\npm\\bin\\npm-cli.js install -g @anthropic-ai/claude-code"));
+
+    [Fact]
+    public void Installing_Copilot_with_npm_is_not_the_agent() =>
+        Assert.Null(AppCatalog.Match(new ProcInfo(42, 1, "node", 10, 1), AppCatalog.BuiltIn, _ => null,
+            _ => "node C:\\nodejs\\node_modules\\npm\\bin\\npm-cli.js install -g @github/copilot"));
 
     [Fact]
     public void Mcp_entry_matches_through_command_line()

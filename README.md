@@ -71,7 +71,7 @@ If VibeShift is already running, the command is passed to it and returns straigh
 
 **Vibe page (quick on/off)**
 
-- The ⚡ page lists your AI apps (Claude, ChatGPT, Cursor, Windsurf, Copilot, Ollama, LM Studio, plus anything you add) with a live switch each: on opens the app right now, off closes it right now. **Open all** and **Close all** do the whole list at once.
+- The ⚡ page lists your AI apps (Claude, ChatGPT, Cursor, Windsurf, Antigravity, Kiro, Zed, Copilot, Ollama, LM Studio, plus anything you add) with a live switch each: on opens the app right now, off closes it right now. **Open all** and **Close all** do the whole list at once.
 - It doesn't switch modes or touch MCP servers, WSL or services; it's for quickly starting or stopping your tools while you work.
 - The same controls are in the tray's right-click menu: **Open all AI apps**, **Close all AI apps**, and an **AI apps** submenu where a ✓ means running. Click an app to open or close it, without opening the window.
 - VibeShift learns how to start an app the first time it sees it running, so an app shows up on the Vibe page once you've opened it once (or added it yourself).
@@ -99,14 +99,16 @@ Closing the window keeps VibeShift running as a small icon by the clock, with a 
 | ChatGPT (desktop) | Yes | Yes |
 | Cursor | Yes | Yes |
 | Windsurf | Yes | Yes |
+| Antigravity, Kiro, Zed | No | Yes |
 | Microsoft Copilot | Yes | Yes |
 | Microsoft 365 Copilot | Yes | Yes |
 | Ollama | Yes | Yes |
 | LM Studio | Yes | Yes |
 | MCP servers | Yes | They come back when their app restarts |
 | VS Code | No | Yes |
+| Visual Studio | No | Yes |
 | Docker / WSL | No | Docker Desktop yes. WSL starts again by itself the next time something uses it |
-| Command-line AI agents (Claude Code, Codex CLI, Gemini CLI, including npm installs) | No | No. Closing one ends what it was doing, and it can't be reopened inside your terminal |
+| Command-line AI agents (Claude Code, Codex CLI, Gemini CLI, GitHub Copilot CLI, including npm installs) | No | No. Closing one ends what it was doing, and it can't be reopened inside your terminal |
 | Web browsers (Firefox, Chrome, Edge, Brave, Opera, Vivaldi) | No | Yes, with your tabs (see below) |
 | Wallpaper Engine | No | Yes |
 | PowerToys | No | Yes |

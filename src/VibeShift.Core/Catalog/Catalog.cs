@@ -35,6 +35,10 @@ public static class AppCatalog
         new("chatgpt", "ChatGPT", EntryKind.App, ["ChatGPT"], true, true, "#10a37f"),
         new("cursor", "Cursor", EntryKind.App, ["Cursor"], true, true, "#3b82f6"),
         new("windsurf", "Windsurf", EntryKind.App, ["Windsurf"], true, true, "#14b8a6"),
+        // Added in an update, so off until switched on: a new row must never start closing an app nobody chose to close.
+        new("antigravity", "Antigravity", EntryKind.App, ["Antigravity"], false, true, "#4285f4"),
+        new("kiro", "Kiro", EntryKind.App, ["Kiro"], false, true, "#9046ff"),
+        new("zed", "Zed", EntryKind.App, ["Zed"], false, true, "#084ccf"),
         // The Microsoft Copilot app is a Store app; a copilot.exe elsewhere is GitHub's command-line agent in a terminal.
         new("copilot", "Copilot", EntryKind.App, ["Copilot"], true, true, "#0ea5e9", PathContains: [@"\WindowsApps\"]),
         new("m365copilot", "Microsoft 365 Copilot", EntryKind.App, ["M365Copilot"], true, true, "#2563eb"),
@@ -42,8 +46,10 @@ public static class AppCatalog
         new("lmstudio", "LM Studio", EntryKind.App, ["LM Studio", "lms"], true, true, "#6366f1"),
         new("mcp", "MCP servers", EntryKind.Mcp, [], true, false, "#a78bfa"),
         new("vscode", "VS Code", EntryKind.App, ["Code"], false, true, "#22a6f2"),
+        new("visualstudio", "Visual Studio", EntryKind.App, ["devenv"], false, true, "#8661c5"),
         new("docker-wsl", "Docker / WSL", EntryKind.DockerWsl, ["Docker Desktop", "com.docker.backend"], false, true, "#2496ed"),
-        new("cli-agents", "Command-line AI agents", EntryKind.CliAgents, ["claude", "codex", "gemini"], false, false, "#f59e0b",
+        // "copilot" here is GitHub's: Microsoft's Copilot app, in WindowsApps, matched its own row further up.
+        new("cli-agents", "Command-line AI agents", EntryKind.CliAgents, ["claude", "codex", "gemini", "copilot"], false, false, "#f59e0b",
             PathExcludes: ClaudeDesktopPaths),
         // Everyday extras, all opt-in.
         new("browsers", "Web browsers", EntryKind.App, Browsers, false, true, "#f97316", Graceful: false, Launchers: Browsers),
@@ -55,7 +61,7 @@ public static class AppCatalog
     ];
 
     private static readonly HashSet<string> AiAppIds =
-        ["claude-desktop", "chatgpt", "cursor", "windsurf", "copilot", "m365copilot", "ollama", "lmstudio"];
+        ["claude-desktop", "chatgpt", "cursor", "windsurf", "antigravity", "kiro", "zed", "copilot", "m365copilot", "ollama", "lmstudio"];
 
     /// <summary>Apps that get a live on/off switch on the Vibe page: the AI apps, plus anything the user added.</summary>
     public static bool IsAiApp(CatalogEntry e) => e.Kind == EntryKind.Custom || AiAppIds.Contains(e.Id);

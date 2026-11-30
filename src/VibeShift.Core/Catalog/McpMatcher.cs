@@ -17,7 +17,7 @@ public static partial class McpMatcher
 
     // npm-installed AI agents run as node; they are command-line agents, not MCP servers. Anchored on the
     // agents' entry scripts so "npm install -g @anthropic-ai/claude-code" isn't mistaken for the agent.
-    [GeneratedRegex(@"@anthropic-ai[\\/]claude-code[\\/]cli\.js|@google[\\/]gemini-cli[\\/](dist|bundle)[\\/]|@openai[\\/]codex[\\/]bin[\\/]",
+    [GeneratedRegex(@"@anthropic-ai[\\/]claude-code[\\/]cli\.js|@google[\\/]gemini-cli[\\/](dist|bundle)[\\/]|@openai[\\/]codex[\\/]bin[\\/]|@github[\\/]copilot[\\/]",
         RegexOptions.IgnoreCase)]
     private static partial Regex NpmAgent();
 
