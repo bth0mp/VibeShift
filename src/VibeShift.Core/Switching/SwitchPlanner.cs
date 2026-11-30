@@ -204,11 +204,17 @@ public static class SwitchPlanner
     }
 
     /// <summary>
-    /// Game apps to close on the way back: the ones this session opened, if the user asked for that, and only
-    /// while each is still a game app (unticked during the session, it is the user's to close).
+    /// Game apps to close on the way back: the ones this session opened, if the user asked for that. None of them:
+    /// - while a game is still running. Whoever switches back mid-game still wants Discord, and a game app can be
+    ///   what the game runs under (Steam, added as an app): closing it took the game with it (2026-11-30 review);
+    /// - when the session began before this sign-in: after a restart, what is running is not what it opened.
+    /// And never one that is no longer a game app (unticked during the session, it is the user's to close), or that is
+    /// opened for coding too: it would be closed here and opened again a second later.
     /// </summary>
-    public static IReadOnlyList<string> GameAppsToClose(SessionState session, Settings s) =>
-        s.CloseGameAppsAfter ? session.OpenedForGame.Where(s.GameApps.Contains).Distinct().ToList() : [];
+    /// <param name="signedInUtc">When this Windows sign-in began; null when that isn't known.</param>
+    public static IReadOnlyList<string> GameAppsToClose(SessionState session, Settings s, bool gameRunning, DateTime? signedInUtc) =>
+        !s.CloseGameAppsAfter || gameRunning || signedInUtc > session.StartedUtc ? []
+            : session.OpenedForGame.Where(id => s.GameApps.Contains(id) && !s.VibeApps.Contains(id)).Distinct().ToList();
 
     /// <summary>
     /// Everything to open when switching back: what was closed for gaming (in closing order), then the user's

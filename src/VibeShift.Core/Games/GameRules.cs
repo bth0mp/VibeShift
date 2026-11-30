@@ -64,7 +64,13 @@ public static class GameRules
         {
             var root = r.TrimEnd('\\');
             if (!imagePath.StartsWith(root + @"\", StringComparison.OrdinalIgnoreCase)) continue;
-            if (!SharedRoots.Contains(Path.GetFileName(root))) return Path.GetFileName(root);
+            if (!SharedRoots.Contains(Path.GetFileName(root)))
+            {
+                // VALORANT's own folder is "...\VALORANT\live": named after the folder above.
+                string folder = Path.GetFileName(root);
+                return folder.Equals("live", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(Path.GetDirectoryName(root) ?? "") is { Length: > 0 } above
+                    ? above : folder;
+            }
             var rest = imagePath[(root.Length + 1)..];
             int slash = rest.IndexOf('\\');
             if (slash > 0) return rest[..slash];

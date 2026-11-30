@@ -73,7 +73,7 @@
                         <TextBlock Text="{Binding ThirdValue}" FontSize="19" FontWeight="SemiBold" Margin="0,3,0,0" Foreground="{DynamicResource HighlightBrush}" />
                         <!-- the graphics memory that goes with it: what a game wants most -->
                         <TextBlock Text="{Binding ThirdDetail}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0"
-                                   ToolTip="Graphics memory (VRAM) these apps are holding. Games need it more than RAM."
+                                   ToolTip="Graphics memory (VRAM), on top of the RAM. A game needs it even more."
                                    Visibility="{Binding HasThirdDetail, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Border>
@@ -367,7 +367,7 @@
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Close game apps when you're back" />
                                 <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
-                                           Text="Apps VibeShift opened for gaming (the Game switch on the Apps page, such as Discord or OBS) are closed again when you switch back. Ones you already had open stay open." />
+                                           Text="Apps VibeShift opened for gaming (the Game switch on the Apps page, such as Discord or OBS) are closed again when you switch back, unless a game is still running. Ones you already had open stay open." />
                             </StackPanel>
                         </DockPanel>
                         <Rectangle Height="1" Fill="{DynamicResource BorderBrush}" Margin="0,11" />

@@ -90,8 +90,8 @@ public static partial class GameLibraries
 
     /// <summary>
     /// Riot's games (VALORANT, League of Legends) from the Riot Client's record of where each is installed: the keys
-    /// of "associated_client" in RiotClientInstalls.json. VALORANT's files sit in a "live" folder under the game's
-    /// own, so that last part is dropped and the game is named after its own folder.
+    /// of "associated_client" in RiotClientInstalls.json, as they are. VALORANT's is its "live" folder; GameRules names
+    /// the game after the folder above that.
     /// </summary>
     public static IReadOnlyList<string> ParseRiotInstalls(string json)
     {
@@ -100,7 +100,6 @@ public static partial class GameLibraries
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("associated_client", out var clients) || clients.ValueKind != JsonValueKind.Object) return [];
             return clients.EnumerateObject().Select(game => NormalizeDir(game.Name))
-                .Select(dir => string.Equals(Path.GetFileName(dir), "live", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(dir) ?? dir : dir)
                 .Where(dir => dir.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
         catch (JsonException)

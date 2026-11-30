@@ -77,12 +77,14 @@ public static class AppWindows
     }
 
     /// <summary>
-    /// A window class name made safe for one log line: the app chooses it, so line breaks and other control
-    /// characters go, and it is cut at 64 characters.
+    /// A window class name made safe for one log line: the app chooses it. Only letters, digits, punctuation, symbols
+    /// and spaces stay, so line breaks go, and so do the characters that reorder or hide text and the halves of
+    /// anything outside the basic plane. Cut at 64 characters.
     /// </summary>
     public static string Kind(string className)
     {
-        var clean = new string(className.Where(c => !char.IsControl(c)).Take(64).ToArray());
+        var clean = new string(className
+            .Where(c => char.IsLetterOrDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c) || c == ' ').Take(64).ToArray());
         return clean.Length > 0 ? clean : "?";
     }
 

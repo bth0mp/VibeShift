@@ -47,7 +47,7 @@ The first time you run it, Windows may show **"Windows protected your PC"**. Cli
 
 **Game-time apps**
 
-- The Apps page has three switches per app: **Close** (closed when you start gaming), **Game** (opened when you start gaming, like Discord, OBS or Spotify) and **Vibe** (opened when you're back to vibe coding). An app can't be both closed and opened for gaming, so Game and Close turn each other off. To have the Game apps closed again when you switch back, turn on **Close game apps when you're back** in Settings. Only the ones VibeShift opened are closed: one you already had open stays open.
+- The Apps page has three switches per app: **Close** (closed when you start gaming), **Game** (opened when you start gaming, like Discord, OBS or Spotify) and **Vibe** (opened when you're back to vibe coding). An app can't be both closed and opened for gaming, so Game and Close turn each other off. To have the Game apps closed again when you switch back, turn on **Close game apps when you're back** in Settings. Only the ones VibeShift opened are closed: one you already had open stays open, and none is closed while a game is still running.
 
 **Keyboard shortcuts** (work from anywhere, even mid-game; turn them off in Settings)
 

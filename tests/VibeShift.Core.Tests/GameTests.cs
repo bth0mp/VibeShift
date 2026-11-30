@@ -139,15 +139,16 @@ public class GameTests
                               "\"C:/Riot Games/League of Legends/\": \"C:/Riot Games/Riot Client/RiotClientServices.exe\", " +
                               "\"D:/Games/VALORANT/live/\": \"C:/Riot Games/Riot Client/RiotClientServices.exe\"}, " +
                               "\"rc_default\": \"C:/Riot Games/Riot Client/RiotClientServices.exe\"}";
-        // VALORANT's files sit in a "live" folder: the game is named after the folder above it
-        Assert.Equal(new[] { @"C:\Riot Games\League of Legends", @"D:\Games\VALORANT" }, GameLibraries.ParseRiotInstalls(record));
+        // VALORANT's files sit in a "live" folder. It stays the folder that is searched (2026-11-30 review: the folder
+        // above a "live" folder can be anything, Documents included); only the game's name comes from the one above it.
+        Assert.Equal(new[] { @"C:\Riot Games\League of Legends", @"D:\Games\VALORANT\live" }, GameLibraries.ParseRiotInstalls(record));
         Assert.Empty(GameLibraries.ParseRiotInstalls("{\"rc_default\": \"x\"}"));
         Assert.Empty(GameLibraries.ParseRiotInstalls("{\"associated_client\": 5}"));
         Assert.Empty(GameLibraries.ParseRiotInstalls("not json"));
     }
 
     [Theory] // 2026-11-30: Riot, Roblox and Minecraft games are found, and named after the game
-    [InlineData(@"D:\Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe", @"D:\Games\VALORANT", "VALORANT")]
+    [InlineData(@"D:\Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe", @"D:\Games\VALORANT\live", "VALORANT")]
     [InlineData(@"C:\Riot Games\League of Legends\Game\League of Legends.exe", @"C:\Riot Games", "League of Legends")] // the default folder, on any drive
     [InlineData(@"C:\Users\bob\AppData\Local\Roblox\Versions\version-1a2b\RobloxPlayerBeta.exe", @"C:\Users\bob\AppData\Local\Roblox", "Roblox")]
     [InlineData(@"C:\Users\bob\AppData\Local\Packages\Microsoft.4297127D64EC6_8wekyb3d8bbwe\LocalCache\Local\runtime\java-runtime-delta\windows-x64\java-runtime-delta\bin\javaw.exe",

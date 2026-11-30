@@ -53,6 +53,10 @@ public class ProcessQueryTests
         Assert.Equal("Evil2026-11-30 12:00:00  Gaming mode", AppWindows.Kind("Evil\r\n2026-11-30 12:00:00  Gaming mode"));
         Assert.Equal(64, AppWindows.Kind(new string('x', 300)).Length);
         Assert.Equal("?", AppWindows.Kind(""));
+        // 2026-11-30 review: characters that reorder or hide text aren't "control" characters, and got through
+        Assert.Equal("abc", AppWindows.Kind("a\u202Eb\u200Bc"));
+        Assert.Equal(new string('x', 63), AppWindows.Kind(new string('x', 63) + "\U0001F600 tail")[..63]);
+        Assert.DoesNotContain(AppWindows.Kind(new string('x', 63) + "\U0001F600"), char.IsSurrogate);
     }
 
     // The window in front while apps are asked to close: 0x10 a game (process 7), 0x20 a question from an app that

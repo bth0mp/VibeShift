@@ -13,7 +13,17 @@ public static partial class GpuMemory
     private static partial Regex ProcessId();
 
     /// <summary>Empty when Windows has no such counters: no graphics driver that reports them, or a remote session.</summary>
-    public static IReadOnlyDictionary<int, long> ByProcess() => ByProcess(Read());
+    public static IReadOnlyDictionary<int, long> ByProcess()
+    {
+        try
+        {
+            return ByProcess(Read());
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or OutOfMemoryException)
+        {
+            return new Dictionary<int, long>(); // an extra number on screen: never a reason for a refresh or a switch to fail
+        }
+    }
 
     /// <summary>
     /// Windows counts per process and per graphics card ("pid_1234_luid_0x00000000_0x00016221_phys_0"): a process's

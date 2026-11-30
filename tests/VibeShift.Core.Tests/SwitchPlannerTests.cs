@@ -507,19 +507,46 @@ public class SwitchPlannerTests
         Assert.Equal(@"C:\Apps\cursor", b.WorkingDirectory);
     }
 
+    private const string Discord = @"custom:c:\discord\discord.exe", Obs = @"custom:c:\obs\obs64.exe", Spotify = @"custom:c:\spotify\spotify.exe";
+    private static readonly DateTime Started = new(2026, 11, 30, 20, 0, 0, DateTimeKind.Utc);
+
+    // Discord and OBS were opened by this session; Spotify was already open, so it isn't listed.
+    private static SessionState GameSession() => new() { StartedUtc = Started, OpenedForGame = { Discord, Obs } };
+
     [Fact] // game-time apps (Discord, OBS) close again on the way back only if asked for, and only the ones this session opened
     public void Game_apps_close_on_the_way_back_only_when_asked_for()
     {
-        const string discord = @"custom:c:\discord\discord.exe", obs = @"custom:c:\obs\obs64.exe", spotify = @"custom:c:\spotify\spotify.exe";
-        var session = new SessionState { OpenedForGame = { discord, obs } }; // Spotify was already open, so it isn't listed
-        var s = new Settings { GameApps = { discord, obs, spotify } };
-        Assert.Empty(SwitchPlanner.GameAppsToClose(session, s)); // off unless switched on
+        var s = new Settings { GameApps = { Discord, Obs, Spotify } };
+        var signedIn = Started.AddHours(-3);
+        Assert.Empty(SwitchPlanner.GameAppsToClose(GameSession(), s, gameRunning: false, signedIn)); // off unless switched on
 
         s.CloseGameAppsAfter = true;
-        Assert.Equal(new[] { discord, obs }, SwitchPlanner.GameAppsToClose(session, s));
+        Assert.Equal(new[] { Discord, Obs }, SwitchPlanner.GameAppsToClose(GameSession(), s, gameRunning: false, signedIn));
 
-        s.GameApps.Remove(obs); // unticked while gaming: no longer a game app, so it is left alone
-        Assert.Equal(new[] { discord }, SwitchPlanner.GameAppsToClose(session, s));
+        s.GameApps.Remove(Obs); // unticked while gaming: no longer a game app, so it is left alone
+        Assert.Equal(new[] { Discord }, SwitchPlanner.GameAppsToClose(GameSession(), s, gameRunning: false, signedIn));
+    }
+
+    [Fact] // 2026-11-30 review: Steam added as a game app was closed on the way back, and the game it had started with it
+    public void Game_apps_stay_open_while_a_game_is_still_running()
+    {
+        var s = new Settings { GameApps = { Discord, Obs }, CloseGameAppsAfter = true };
+        Assert.Empty(SwitchPlanner.GameAppsToClose(GameSession(), s, gameRunning: true, Started.AddHours(-3)));
+    }
+
+    [Fact] // 2026-11-30 review: Discord with both switches on was closed, then opened again a second later
+    public void A_game_app_that_is_also_opened_for_coding_is_not_closed_first()
+    {
+        var s = new Settings { GameApps = { Discord, Obs }, VibeApps = { Discord }, CloseGameAppsAfter = true };
+        Assert.Equal(new[] { Obs }, SwitchPlanner.GameAppsToClose(GameSession(), s, gameRunning: false, Started.AddHours(-3)));
+    }
+
+    [Fact] // 2026-11-30 review: after a restart, the Discord that Windows started is not the one this session opened
+    public void Game_apps_from_before_this_sign_in_are_not_closed()
+    {
+        var s = new Settings { GameApps = { Discord, Obs }, CloseGameAppsAfter = true };
+        Assert.Empty(SwitchPlanner.GameAppsToClose(GameSession(), s, gameRunning: false, signedInUtc: Started.AddHours(1)));
+        Assert.Equal(2, SwitchPlanner.GameAppsToClose(GameSession(), s, gameRunning: false, signedInUtc: null).Count); // unknown: as asked
     }
 
     [Fact] // the lists show each app's own icon: a Store app's is its Start menu entry's, any other app's is its exe's

@@ -951,7 +951,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 BusyText = "Switching back...";
                 var closed = session ?? new SessionState();
-                var result = await switcher.BackToCodingAsync(Settings.Clone(), closed, progress);
+                // Looked for now: with Auto mode off nothing has been watching, and a switch back can come mid-game.
+                if (FindGames is { } find) CurrentGamePids = await Task.Run(find);
+                var result = await switcher.BackToCodingAsync(Settings.Clone(), closed, CurrentGamePids, progress);
                 var targets = Switcher.LaunchTargets(Settings);
                 failedReopen.Clear();
                 failedReopen.UnionWith(closed.Closed.Concat(targets.Values).Where(c => result.Failed.Contains(c.Name)).Select(c => c.EntryId));
@@ -1116,6 +1118,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// </summary>
     private async Task LoadIconsAsync(IReadOnlyList<KeyValuePair<string, ClosedApp>> targets, IReadOnlyList<string> otherPaths)
     {
+        // One at a time: a refresh comes every 3 seconds, and a shell that is slow to answer would otherwise be
+        // asked the same questions again by each of them (2026-11-30 review).
+        if (loadingIcons) return;
+        loadingIcons = true;
         try
         {
             var names = new Dictionary<string, string?>();
@@ -1133,7 +1139,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             Log.Write("Icons: " + e.Message); // a list without icons is still a list
         }
+        finally
+        {
+            loadingIcons = false;
+        }
     }
+
+    private bool loadingIcons;
 
     /// <summary>
     /// Fills the mockup's sample numbers, for --screenshot. <paramref name="iconNames"/>: row id to exe path or

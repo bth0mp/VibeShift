@@ -44,8 +44,9 @@ public sealed class Switcher(JsonStore store)
     public Task<SessionState> StartGamingAsync(Settings s, bool automatic, IReadOnlyCollection<int> gamePids, IProgress<string>? progress) =>
         Task.Run(() => StartGaming(s, automatic, gamePids, progress));
 
-    public Task<ReopenResult> BackToCodingAsync(Settings s, SessionState session, IProgress<string>? progress) =>
-        Task.Run(() => BackToCoding(s, session, progress));
+    /// <param name="gamePids">Games running right now: a switch back can come while one still is.</param>
+    public Task<ReopenResult> BackToCodingAsync(Settings s, SessionState session, IReadOnlyCollection<int> gamePids, IProgress<string>? progress) =>
+        Task.Run(() => BackToCoding(s, session, gamePids, progress));
 
     /// <summary>
     /// Vibe page: close just these apps now, with the same care as a switch (polite first, never the game,
@@ -215,20 +216,27 @@ public sealed class Switcher(JsonStore store)
         return session;
     }
 
-    private ReopenResult BackToCoding(Settings s, SessionState session, IProgress<string>? progress)
+    private ReopenResult BackToCoding(Settings s, SessionState session, IReadOnlyCollection<int> gamePids, IProgress<string>? progress)
     {
         if (session.PowerPlanBefore is { } before) Step("restore power plan", () => PowerPlans.SetActive(before));
 
         // Game apps this session opened close first, if asked for: asked politely like any app, and one that
         // answers with a question stays open.
-        var gameApps = SwitchPlanner.GameAppsToClose(session, s);
+        IReadOnlyList<string> gameApps = [];
+        if (s.CloseGameAppsAfter && session.OpenedForGame.Count > 0)
+            Step("plan game apps", () =>
+            {
+                gameApps = SwitchPlanner.GameAppsToClose(session, s, gamePids.Count > 0,
+                    ProcessQuery.SignInTimeUtc(ProcessSnapshot.Take(), MySessionId()));
+                if (gameApps.Count == 0) Log.Write(gamePids.Count > 0 ? "Game apps: left open, a game is still running" : "Game apps: none to close");
+            });
         if (gameApps.Count > 0)
             Step("close game apps", () =>
             {
                 progress?.Report("Closing your game apps...");
                 var only = s.ForClosing(gameApps);
                 only.GameApps.Clear(); // a game app is never closed for gaming; this isn't for gaming
-                var (all, plan) = PlanClosing(only, automatic: false, gamePids: []);
+                var (all, plan) = PlanClosing(only, automatic: false, gamePids);
                 var (_, leftOpen) = CloseNow(all, plan, s.ForceCloseSeconds, s.KeepAppsThatAsk);
                 Log.Write($"Game apps: closed [{string.Join(", ", plan.Close.Select(t => t.Entry).Except(leftOpen).Select(e => e.Name))}]");
                 LogLeftOpen(leftOpen);
