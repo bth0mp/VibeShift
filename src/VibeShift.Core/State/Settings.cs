@@ -51,6 +51,12 @@ public sealed class Settings
     /// </summary>
     public bool CloseGameAppsAfter { get; set; }
 
+    /// <summary>
+    /// When VibeShift last saw each of the Play button's games running (InstalledGame.Id). Epic's records carry no
+    /// play date, so without this an Epic game was never "the most recently played".
+    /// </summary>
+    public Dictionary<string, DateTime> GamesPlayed { get; set; } = [];
+
     /// <summary>The Play button's game (InstalledGame.Id); null = the most recently played.</summary>
     public string? PlayGame { get; set; }
 

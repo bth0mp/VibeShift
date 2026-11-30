@@ -156,9 +156,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         // Every settings save reloads the list: only the latest load may land, or a slow first one overwrites it.
         int load = ++gamesLoad;
         var mine = Settings.MyGames.ToList();
+        var seen = new Dictionary<string, DateTime>(Settings.GamesPlayed);
         try
         {
-            var games = await Task.Run(() => GameLibraries.InstalledGames(mine));
+            var games = await Task.Run(() => GameLibraries.InstalledGames(mine, seen));
             if (load != gamesLoad) return;
             Games = games;
             Raise(nameof(Games));
@@ -168,6 +169,24 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             Log.Write("Couldn't list installed games: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// Remembers that these programs are running games, for the Play button's "most recently played". Called on every
+    /// poll that finds a game; a game is written down again at most every five minutes.
+    /// </summary>
+    public void NotePlaying(IReadOnlyList<string> exePaths)
+    {
+        if (demo || exePaths.Count == 0 || Games.Count == 0) return;
+        var now = DateTime.UtcNow;
+        bool changed = false;
+        foreach (var id in exePaths.Select(path => GameLibraries.Played(Games, path)).OfType<string>().Distinct())
+        {
+            if (Settings.GamesPlayed.TryGetValue(id, out var last) && now - last < TimeSpan.FromMinutes(5)) continue;
+            Settings.GamesPlayed[id] = now;
+            changed = true;
+        }
+        if (changed) store.SaveSettings(Settings); // not SaveSettings(): nothing the game watcher or hotkeys care about changed
     }
 
     /// <summary>One click from coding to in-game: switch to gaming mode (freeing the RAM first), then launch the game.</summary>

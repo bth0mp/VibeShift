@@ -464,6 +464,7 @@ public partial class App : Application
                 var games = found.ToDictionary(g => g.Pid, g => g.Name);
                 vm.CurrentGamePids = games.Keys.ToList();
                 LogGames(games);
+                vm.NotePlaying(found.Where(g => g.Path is not null).Select(g => g.Path!).ToList());
                 vm.SetPlaying(gaming ? found.Where(g => g.Path is not null).Select(g => (GameRules.DisplayName(g.Path!, vm.GameRoots), g.Path!)).ToList() : []);
                 // Automatic switches never show or activate the window; only the tray tooltip changes.
                 var action = tracker.Update(vm.CurrentGamePids, vm.Mode, Now, autoStart: s.AutoMode || ask, canSwitch: vm.CanVibeAct,

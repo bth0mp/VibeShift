@@ -247,6 +247,8 @@ try {
         $game = Start-Process $charmap -PassThru; Start-Sleep 2; [void][TrayPoke]::Front($game.MainWindowHandle)
     } 'Gaming mode (auto)'
     Check 'Auto mode asks too: the app is left open' (-not $app.HasExited -and (Logged $leftOpen))
+    $played = @((Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).GamesPlayed.PSObject.Properties.Name)
+    Check '...and the game it saw is remembered as played, for the Play button' ($played.Count -eq 1 -and $played[0] -like 'exe:*charmap.exe')
     $front = [TrayPoke]::ForegroundPid()
     Check '...and its question is not in front of the game' ($front -ne $app.Id)
     if (Logged 'An app came to the front with a question') {

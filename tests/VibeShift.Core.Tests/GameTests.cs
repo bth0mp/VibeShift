@@ -46,6 +46,45 @@ public class GameTests
         Assert.Null(GameLibraries.ParseEpicGame("{\"DisplayName\": \"Unreal\", \"AppName\": \"UE_5\", \"AppCategories\": [\"engines\"]}"));
     }
 
+    private static readonly InstalledGame[] Library =
+    [
+        new("steam:1422450", "Deadlock", "steam://rungameid/1422450", new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc), @"D:\SteamLibrary\steamapps\common\Deadlock"),
+        new("epic:Fortnite", "Fortnite", "com.epicgames.launcher://apps/Fortnite?action=launch&silent=true", DateTime.MinValue, @"D:\Epic Games\Fortnite"),
+        new("exe:c:\\games\\emu\\emu.exe", "Emu", @"C:\Games\Emu\emu.exe", DateTime.MinValue),
+    ];
+
+    [Fact] // 2026-11-30: a game's records say where it is installed, so a running exe can be traced back to its game
+    public void A_games_records_say_where_it_is_installed()
+    {
+        Assert.Equal("Deadlock", GameLibraries.ParseSteamAppManifest(DeadlockAcf)!.InstallDir); // Steam's folder name; its library is added by the caller
+        Assert.Equal(@"D:\Epic Games\Fortnite", GameLibraries.ParseEpicGame(
+            "{\"DisplayName\": \"Fortnite\", \"AppName\": \"Fortnite\", \"InstallLocation\": \"D:/Epic Games/Fortnite/\", \"AppCategories\": [\"games\"]}")!.InstallDir);
+    }
+
+    [Theory] // which of the Play button's games a running program is
+    [InlineData(@"D:\SteamLibrary\steamapps\common\Deadlock\game\bin\win64\deadlock.exe", "steam:1422450")]
+    [InlineData(@"d:\epic games\fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe", "epic:Fortnite")]
+    [InlineData(@"C:\GAMES\EMU\EMU.EXE", "exe:c:\\games\\emu\\emu.exe")] // a My games entry is its own exe, and only that
+    [InlineData(@"C:\Games\Emu\tools\helper.exe", null)]
+    [InlineData(@"D:\SteamLibrary\steamapps\common\Deadlock 2\deadlock.exe", null)] // another game whose folder merely starts the same
+    [InlineData(@"C:\Windows\System32\charmap.exe", null)]
+    public void A_running_program_is_traced_to_its_game(string exe, string? id) => Assert.Equal(id, GameLibraries.Played(Library, exe));
+
+    [Fact] // Epic's records carry no play date, so an Epic game was never "the game you played last" (README)
+    public void A_game_seen_running_counts_as_played_then()
+    {
+        var yesterday = new DateTime(2026, 11, 29, 21, 0, 0, DateTimeKind.Utc);
+        var ordered = GameLibraries.MostRecentFirst(Library, new Dictionary<string, DateTime> { ["epic:Fortnite"] = yesterday });
+        Assert.Equal(new[] { "epic:Fortnite", "steam:1422450", "exe:c:\\games\\emu\\emu.exe" }, ordered.Select(g => g.Id));
+        Assert.Equal(yesterday, ordered[0].LastPlayedUtc);
+
+        // Steam's own date wins when it is the later one; with nothing seen, the order is Steam's, then by name
+        var older = new Dictionary<string, DateTime> { ["steam:1422450"] = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc) };
+        Assert.Equal(new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc), GameLibraries.MostRecentFirst(Library, older)[0].LastPlayedUtc);
+        Assert.Equal(new[] { "steam:1422450", "exe:c:\\games\\emu\\emu.exe", "epic:Fortnite" },
+            GameLibraries.MostRecentFirst(Library, new Dictionary<string, DateTime>()).Select(g => g.Id));
+    }
+
     [Fact] // review I3: engines and tools from Epic aren't games
     public void Epic_manifest_without_games_category_is_skipped()
     {

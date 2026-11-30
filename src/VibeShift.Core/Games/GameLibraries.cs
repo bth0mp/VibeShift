@@ -4,8 +4,12 @@ using Microsoft.Win32;
 
 namespace VibeShift.Core.Games;
 
-/// <summary>An installed game the Play button can start. Id is "steam:&lt;appid&gt;", "epic:&lt;AppName&gt;" or "exe:&lt;path&gt;".</summary>
-public sealed record InstalledGame(string Id, string Name, string LaunchUri, DateTime LastPlayedUtc)
+/// <summary>
+/// An installed game the Play button can start. Id is "steam:&lt;appid&gt;", "epic:&lt;AppName&gt;" or "exe:&lt;path&gt;".
+/// <paramref name="InstallDir"/>: the folder its files are in, so a running program can be traced back to it; null for
+/// a My games entry, which is one exe (its LaunchUri).
+/// </summary>
+public sealed record InstalledGame(string Id, string Name, string LaunchUri, DateTime LastPlayedUtc, string? InstallDir = null)
 {
     /// <summary>Store links go to the shell; a My games exe starts in its own folder, as from Explorer (games load files relative to it).</summary>
     public System.Diagnostics.ProcessStartInfo ToStartInfo() => new(LaunchUri)
@@ -57,7 +61,8 @@ public static partial class GameLibraries
         var lastPlayed = long.TryParse(values.GetValueOrDefault("LastPlayed"), out var secs) && secs > 0
             ? DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime
             : DateTime.MinValue;
-        return new InstalledGame("steam:" + appId, name, "steam://rungameid/" + appId, lastPlayed);
+        // InstallDir is Steam's folder name here; InstalledGames puts the library's path in front of it.
+        return new InstalledGame("steam:" + appId, name, "steam://rungameid/" + appId, lastPlayed, values.GetValueOrDefault("installdir"));
     }
 
     /// <summary>An installed Epic game from its .item manifest, launched through the Epic launcher; null for engines and tools.</summary>
@@ -74,7 +79,8 @@ public static partial class GameLibraries
             if (Get("AppName") is not { } app) return null;
             string id = Get("CatalogNamespace") is { } ns && Get("CatalogItemId") is { } item ? $"{ns}%3A{item}%3A{app}" : app;
             return new InstalledGame("epic:" + app, Get("DisplayName") ?? app,
-                $"com.epicgames.launcher://apps/{id}?action=launch&silent=true", DateTime.MinValue);
+                $"com.epicgames.launcher://apps/{id}?action=launch&silent=true", DateTime.MinValue,
+                Get("InstallLocation") is { Length: > 0 } dir ? NormalizeDir(dir) : null);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
@@ -109,8 +115,26 @@ public static partial class GameLibraries
         return File.Exists(record) ? ParseRiotInstalls(File.ReadAllText(record)) : [];
     }
 
+    /// <summary>
+    /// Which of the Play button's games a running program belongs to: the game whose folder it is in, or the My games
+    /// entry that is this very exe. Null when it is none of them.
+    /// </summary>
+    public static string? Played(IReadOnlyList<InstalledGame> games, string exePath) =>
+        games.FirstOrDefault(g => g.InstallDir is { Length: > 0 } dir
+            ? exePath.StartsWith(dir.TrimEnd('\\') + @"\", StringComparison.OrdinalIgnoreCase)
+            : string.Equals(g.LaunchUri, exePath, StringComparison.OrdinalIgnoreCase))?.Id;
+
+    /// <summary>
+    /// Most recently played first, then by name. <paramref name="seen"/>: when VibeShift itself last saw each game
+    /// running (by Id). Epic's records carry no play date at all, and Steam only writes its own when the game closes.
+    /// </summary>
+    public static IReadOnlyList<InstalledGame> MostRecentFirst(IEnumerable<InstalledGame> games, IReadOnlyDictionary<string, DateTime> seen) =>
+        games.DistinctBy(g => g.Id)
+            .Select(g => seen.TryGetValue(g.Id, out var at) && at > g.LastPlayedUtc ? g with { LastPlayedUtc = at } : g)
+            .OrderByDescending(g => g.LastPlayedUtc).ThenBy(g => g.Name).ToList();
+
     /// <summary>Games the Play button can start: Steam, Epic and the user's own list, most recently played first.</summary>
-    public static IReadOnlyList<InstalledGame> InstalledGames(IReadOnlyList<string> myGames)
+    public static IReadOnlyList<InstalledGame> InstalledGames(IReadOnlyList<string> myGames, IReadOnlyDictionary<string, DateTime>? seen = null)
     {
         var games = new List<InstalledGame>();
         Try(() =>
@@ -120,7 +144,11 @@ public static partial class GameLibraries
                 var apps = Path.Combine(lib, "steamapps");
                 if (!Directory.Exists(apps)) continue;
                 foreach (var acf in Directory.GetFiles(apps, "appmanifest_*.acf"))
-                    Try(() => { if (ParseSteamAppManifest(File.ReadAllText(acf)) is { } g) games.Add(g); }); // one locked file skips one game
+                    Try(() => // one locked file skips one game
+                    {
+                        if (ParseSteamAppManifest(File.ReadAllText(acf)) is { } g)
+                            games.Add(g with { InstallDir = g.InstallDir is { Length: > 0 } folder ? Path.Combine(apps, "common", folder) : null });
+                    });
             }
         });
         Try(() =>
@@ -132,7 +160,7 @@ public static partial class GameLibraries
         });
         foreach (var exe in myGames)
             games.Add(new InstalledGame("exe:" + exe.ToLowerInvariant(), Catalog.AppCatalog.Custom(exe).Name, exe, DateTime.MinValue));
-        return games.DistinctBy(g => g.Id).OrderByDescending(g => g.LastPlayedUtc).ThenBy(g => g.Name).ToList();
+        return MostRecentFirst(games, seen ?? new Dictionary<string, DateTime>());
     }
 
     /// <summary>Every existing library root on this PC. Each source fails independently.</summary>
