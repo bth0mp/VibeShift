@@ -13,8 +13,8 @@ body:
     id: version
     attributes:
       label: VibeShift version
-      description: Settings, About.
-      placeholder: "1.6.0"
+      description: Settings, About. Point at the version there for the exact build, or copy it from the log's "started" line.
+      placeholder: "1.11.0, or 1.11.0+07e86b4"
     validations:
       required: true
   - type: input
@@ -30,7 +30,9 @@ body:
       multiple: true
       options:
         - Auto mode
+        - Ask me (when a game starts)
         - Switch back when my game closes
+        - Close game apps when you're back
         - Extra boost
         - Start with Windows
   - type: textarea
@@ -38,6 +40,7 @@ body:
     attributes:
       label: Log
       description: >
-        The last lines of %APPDATA%\VibeShift\vibeshift.log (paste that path into File Explorer's address bar).
+        The last lines of vibeshift.log, from its last "started" line on if you can. Settings, About, Open log folder
+        takes you to it (or paste %APPDATA%\VibeShift into File Explorer's address bar).
         It lists the apps VibeShift closed and opened and the games it saw; remove anything you'd rather not share.
       render: text
