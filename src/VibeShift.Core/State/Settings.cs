@@ -45,6 +45,12 @@ public sealed class Settings
     /// <summary>Entry ids opened when you start gaming (Discord, OBS...). Never closed for gaming.</summary>
     public List<string> GameApps { get; set; } = [];
 
+    /// <summary>
+    /// Game apps this gaming session opened are closed again on the way back. Off by default: a voice call in
+    /// Discord may outlast the game. The ones that were already open are never closed.
+    /// </summary>
+    public bool CloseGameAppsAfter { get; set; }
+
     /// <summary>The Play button's game (InstalledGame.Id); null = the most recently played.</summary>
     public string? PlayGame { get; set; }
 
@@ -160,6 +166,12 @@ public sealed class SessionState
     /// </summary>
     public List<string> LeftOpen { get; set; } = [];
 
+    /// <summary>
+    /// Game apps (Settings.GameApps) this session started, by row. One that was already running isn't listed, so a
+    /// switch back never closes an app the user opened themselves.
+    /// </summary>
+    public List<string> OpenedForGame { get; set; } = [];
+
     /// <summary>Private RAM of the processes actually killed.</summary>
     public long KilledBytes { get; set; }
 
@@ -178,5 +190,6 @@ public sealed class SessionState
         StoppedServices.RemoveAll(x => x is null);
         ClosedEntryIds.RemoveAll(x => x is null);
         LeftOpen.RemoveAll(x => x is null);
+        OpenedForGame.RemoveAll(x => x is null);
     }
 }

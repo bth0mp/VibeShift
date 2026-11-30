@@ -507,6 +507,21 @@ public class SwitchPlannerTests
         Assert.Equal(@"C:\Apps\cursor", b.WorkingDirectory);
     }
 
+    [Fact] // game-time apps (Discord, OBS) close again on the way back only if asked for, and only the ones this session opened
+    public void Game_apps_close_on_the_way_back_only_when_asked_for()
+    {
+        const string discord = @"custom:c:\discord\discord.exe", obs = @"custom:c:\obs\obs64.exe", spotify = @"custom:c:\spotify\spotify.exe";
+        var session = new SessionState { OpenedForGame = { discord, obs } }; // Spotify was already open, so it isn't listed
+        var s = new Settings { GameApps = { discord, obs, spotify } };
+        Assert.Empty(SwitchPlanner.GameAppsToClose(session, s)); // off unless switched on
+
+        s.CloseGameAppsAfter = true;
+        Assert.Equal(new[] { discord, obs }, SwitchPlanner.GameAppsToClose(session, s));
+
+        s.GameApps.Remove(obs); // unticked while gaming: no longer a game app, so it is left alone
+        Assert.Equal(new[] { discord }, SwitchPlanner.GameAppsToClose(session, s));
+    }
+
     [Fact] // the lists show each app's own icon: a Store app's is its Start menu entry's, any other app's is its exe's
     public void An_apps_icon_comes_from_where_Windows_keeps_it()
     {

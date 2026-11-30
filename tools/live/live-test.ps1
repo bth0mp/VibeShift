@@ -213,6 +213,25 @@ try {
     $app = Switch-With 'ask' @{ KeepAppsThatAsk = $false }
     Check 'with the setting off, an app that asks is force-closed' ($app.WaitForExit(3000) -and -not (Logged 'Left open'))
     Stop-Copy $vs; Close-StandIns
+    # Game apps: the stand-in is opened for gaming, and closed again on the way back only when that is switched on.
+    $gameApp = 'custom:' + $standIn.ToLowerInvariant()
+    foreach ($closeAfter in $true, $false) {
+        Reset; Remove-Item "$standIn.closed" -ErrorAction SilentlyContinue
+        Write-Settings @{ CustomApps = @($standIn); GameApps = @($gameApp); CloseGameAppsAfter = $closeAfter; ForceCloseSeconds = 3 }
+        $vs = Start-Copy
+        & $exe --gaming
+        if (-not (Wait-Until 45 { Logged 'Gaming mode (manual)' })) { throw 'the switch with a game app never finished' }
+        $opened = Wait-Until 20 { (StandIns).Count -eq 1 }
+        & $exe --coding
+        $back = Wait-Until 30 { -not (Test-Path $session) }
+        if ($closeAfter) {
+            Check 'a game app VibeShift opened is closed again on the way back, when that is switched on' ($opened -and $back -and (Wait-Until 10 { (StandIns).Count -eq 0 }) -and (Test-Path "$standIn.closed") -and (Logged 'Game apps: closed [AsksToSave]'))
+        } else {
+            Start-Sleep 2
+            Check '...and left open when it is not' ($opened -and $back -and (StandIns).Count -eq 1 -and -not (Logged 'Game apps: closed'))
+        }
+        Stop-Copy $vs; Close-StandIns
+    }
     # Auto mode: Character Map is the "game", in front if Windows allows it. Nobody answers the question, and it must
     # not end up in front of the game. Windows lets a background app come forward once the PC has been idle for a
     # few minutes, which is when this run exercises VibeShift putting the game back: the note says which happened.

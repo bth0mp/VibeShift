@@ -202,6 +202,9 @@ public sealed class Switcher(JsonStore store)
             progress?.Report("Opening your game apps...");
             var opened = Launch(s, gameApps, null);
             Log.Write($"Game apps: opened [{string.Join(", ", opened.Opened)}]");
+            // Remembered so the way back can close these, and only these, again (Settings.CloseGameAppsAfter).
+            session.OpenedForGame.AddRange(gameApps.Where(a => opened.Opened.Contains(a.Name)).Select(a => a.EntryId).Distinct());
+            Step("save session", () => store.SaveSession(session));
         }
         return session;
     }
@@ -209,6 +212,21 @@ public sealed class Switcher(JsonStore store)
     private ReopenResult BackToCoding(Settings s, SessionState session, IProgress<string>? progress)
     {
         if (session.PowerPlanBefore is { } before) Step("restore power plan", () => PowerPlans.SetActive(before));
+
+        // Game apps this session opened close first, if asked for: asked politely like any app, and one that
+        // answers with a question stays open.
+        var gameApps = SwitchPlanner.GameAppsToClose(session, s);
+        if (gameApps.Count > 0)
+            Step("close game apps", () =>
+            {
+                progress?.Report("Closing your game apps...");
+                var only = s.ForClosing(gameApps);
+                only.GameApps.Clear(); // a game app is never closed for gaming; this isn't for gaming
+                var (all, plan) = PlanClosing(only, automatic: false, gamePids: []);
+                var (_, leftOpen) = CloseNow(all, plan, s.ForceCloseSeconds, s.KeepAppsThatAsk);
+                Log.Write($"Game apps: closed [{string.Join(", ", plan.Close.Select(t => t.Entry).Except(leftOpen).Select(e => e.Name))}]");
+                LogLeftOpen(leftOpen);
+            });
 
         // What was closed for gaming, plus the user's vibe apps that aren't open yet.
         var toOpen = SwitchPlanner.PlanVibeLaunch(session, Running(s), s.VibeApps, LaunchTargets(s));

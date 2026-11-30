@@ -361,6 +361,16 @@
                             </StackPanel>
                         </DockPanel>
                         <Rectangle Height="1" Fill="{DynamicResource BorderBrush}" Margin="0,11" />
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CloseGameAppsAfter}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Close game apps when you're back" />
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Close game apps when you're back" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                           Text="Apps VibeShift opened for gaming (the Game switch on the Apps page, such as Discord or OBS) are closed again when you switch back. Ones you already had open stay open." />
+                            </StackPanel>
+                        </DockPanel>
+                        <Rectangle Height="1" Fill="{DynamicResource BorderBrush}" Margin="0,11" />
                         <TextBlock Text="Force-close after" />
                         <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,9"
                                    Text="Apps get this long to close on their own." />

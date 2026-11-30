@@ -31,11 +31,14 @@ public sealed class StateTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "session.json"), "{\"Automatic\": true}");
         Assert.True(Store().LoadSettings().KeepAppsThatAsk);
         Assert.Empty(Store().LoadSession()!.LeftOpen);
+        Assert.False(Store().LoadSettings().CloseGameAppsAfter); // 2026-11-30: off, so an update closes nothing new
+        Assert.Empty(Store().LoadSession()!.OpenedForGame);
 
         File.WriteAllText(Path.Combine(dir, "settings.json"), "{\"KeepAppsThatAsk\": false}");
-        File.WriteAllText(Path.Combine(dir, "session.json"), "{\"LeftOpen\": [null, \"vscode\"]}");
+        File.WriteAllText(Path.Combine(dir, "session.json"), "{\"LeftOpen\": [null, \"vscode\"], \"OpenedForGame\": [null, \"custom:c:\\\\obs\\\\obs64.exe\"]}");
         Assert.False(Store().LoadSettings().KeepAppsThatAsk);
         Assert.Equal(new[] { "vscode" }, Store().LoadSession()!.LeftOpen);
+        Assert.Equal(new[] { @"custom:c:\obs\obs64.exe" }, Store().LoadSession()!.OpenedForGame);
     }
 
     [Fact] // 2026-11-27 review: with no wait at all, every app still answers when it is looked at, and all were "left open"

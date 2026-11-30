@@ -667,6 +667,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         set { Settings.KeepAppsThatAsk = value; SaveSettings(); Raise(); }
     }
 
+    public bool CloseGameAppsAfter
+    {
+        get => Settings.CloseGameAppsAfter;
+        set { Settings.CloseGameAppsAfter = value; SaveSettings(); Raise(); }
+    }
+
     /// <summary>
     /// Apps this gaming session left open because they asked a question instead of closing, by name.
     /// <paramref name="stillRunning"/> drops the ones that have closed since (answered, or closed by hand).

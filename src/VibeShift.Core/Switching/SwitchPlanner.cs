@@ -204,6 +204,13 @@ public static class SwitchPlanner
     }
 
     /// <summary>
+    /// Game apps to close on the way back: the ones this session opened, if the user asked for that, and only
+    /// while each is still a game app (unticked during the session, it is the user's to close).
+    /// </summary>
+    public static IReadOnlyList<string> GameAppsToClose(SessionState session, Settings s) =>
+        s.CloseGameAppsAfter ? session.OpenedForGame.Where(s.GameApps.Contains).Distinct().ToList() : [];
+
+    /// <summary>
     /// Everything to open when switching back: what was closed for gaming (in closing order), then the user's
     /// vibe apps that aren't open yet and have a known launcher. Nothing already running is opened twice.
     /// </summary>
