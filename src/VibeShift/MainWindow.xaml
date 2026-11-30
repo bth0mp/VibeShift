@@ -524,13 +524,15 @@
                         <TextBlock Text="{Binding BadgeLetter}" Foreground="White" FontSize="11" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <!-- The tag goes under the name: beside it, a long one ("come back when their app restarts") left the name
+                         no room and pushed the switches out of their columns. -->
+                    <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Tag}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasTag, Converter={StaticResource Visible}}" />
+                    </StackPanel>
                     <TextBlock Grid.Column="2" Text="{Binding RamText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"
                                Visibility="{Binding ShowRam, Converter={StaticResource Visible}}" />
-                    <Border Grid.Column="2" Style="{StaticResource Pill}" VerticalAlignment="Center" Margin="0,0,6,0"
-                            Visibility="{Binding HasTag, Converter={StaticResource Visible}}">
-                        <TextBlock Text="{Binding Tag}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" />
-                    </Border>
                     <CheckBox Grid.Column="3" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" HorizontalAlignment="Center"
                               ToolTip="Close when you start gaming" AutomationProperties.Name="{Binding Name, StringFormat='Close {0} when gaming'}" />
                     <CheckBox Grid.Column="4" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsGame}" VerticalAlignment="Center" HorizontalAlignment="Center"
