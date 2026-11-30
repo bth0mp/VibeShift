@@ -489,7 +489,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (!row.IsBusy)
             {
                 row.SetIsOpenSilently(isRunning);
-                row.Status = isRunning ? "running · " + Format.Bytes(d!.Bytes)
+                row.Status = isRunning ? "running · " + Format.Bytes(d!.Bytes) + GpuText(gpuByRow.GetValueOrDefault(e.Id), " · {0} GPU")
                     : row.Status == "couldn't open" ? row.Status : "closed";
             }
             wanted.Add(row);
@@ -632,9 +632,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>This session paused Windows services (Extra boost): switching back will ask for admin permission.</summary>
     public bool SessionPausedServices => session?.StoppedServices.Count > 0;
 
-    /// <summary>For the tray tooltip while gaming: "Playing Deadlock · freed 2.4 GB".</summary>
+    /// <summary>For the tray tooltip while gaming: "Playing Deadlock · freed 2.4 GB + 1.4 GB GPU".</summary>
     public string TrayDetail => session is null ? ""
-        : string.Join(" \u00b7 ", new[] { PlayingText, session.Freed > 0 ? "freed " + Format.Bytes(session.Freed) : "" }.Where(t => t.Length > 0));
+        : string.Join(" \u00b7 ", new[]
+        {
+            PlayingText,
+            session.Freed > 0 ? "freed " + Format.Bytes(session.Freed) + GpuText(session.KilledGpuBytes, " + {0} GPU") : "",
+        }.Where(t => t.Length > 0));
 
     /// <summary>Where settings, the session and vibeshift.log live.</summary>
     public string DataFolder => store.Dir;
