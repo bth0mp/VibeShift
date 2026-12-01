@@ -39,7 +39,8 @@ public static class Format
     public static string OneLine(string text)
     {
         string line = string.Join(' ', Plain(text).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return line.Length <= 80 ? line : line[..80];
+        if (line.Length <= 80) return line;
+        return line[..(char.IsHighSurrogate(line[79]) ? 79 : 80)]; // never half of a two-char character
     }
 
     /// <summary>
@@ -48,11 +49,11 @@ public static class Format
     /// </summary>
     public static string FileLabel(string path)
     {
-        path = OneLine(path);
+        path = Plain(path); // the whole path, uncut: the name is its last part
         string name = Path.GetFileNameWithoutExtension(path);
         if (name.Length == 0) return path;
         string folder = Path.GetFileName(Path.GetDirectoryName(path) ?? "");
-        return folder.Length == 0 || folder.Equals(name, StringComparison.OrdinalIgnoreCase) ? name : $"{name} ({folder})";
+        return OneLine(folder.Length == 0 || folder.Equals(name, StringComparison.OrdinalIgnoreCase) ? name : $"{name} ({folder})");
     }
 
     /// <summary>

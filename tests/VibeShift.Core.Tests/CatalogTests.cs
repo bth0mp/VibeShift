@@ -166,6 +166,16 @@ public class CatalogTests
         Assert.Equal("a\U0001F600b", Format.Plain("a\U0001F600b")); // an emoji is two halves too, and stays
     }
 
+    [Fact] // 177bba5 cut the whole path to 80 characters before taking the name from it: a long path lost its name
+    public void A_long_path_still_gives_the_file_its_own_name()
+    {
+        const string path = @"D:\SteamLibrary\steamapps\common\A Game With A Very Long Folder Name Indeed\Binaries\Win64\Shipping\TheGame-Win64-Shipping.exe";
+        Assert.True(path.Length > 80);
+        Assert.Equal("TheGame-Win64-Shipping (Shipping)", Format.FileLabel(path));
+        // ...and a name cut at 80 is not cut through the middle of a character (an emoji is two chars)
+        Assert.Equal(new string('x', 79), Format.OneLine(new string('x', 79) + "\U0001F600"));
+    }
+
     [Fact] // a name is one line, however it was written: an exe's product name can hold anything, line breaks included
     public void A_name_is_cleaned_to_one_line_where_it_is_made()
     {
