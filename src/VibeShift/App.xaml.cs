@@ -407,17 +407,34 @@ public partial class App : Application
         if (vm is null) return;
         try
         {
+            // Gaming mode left over from before this start may be set to switch back within seconds, and a command
+            // first waits (for the game watcher, for the list of games). Settled before the waiting, or the switch
+            // back lands in the middle of it: the apps reopen, and the command then closes them again (2026-11-30
+            // review). --gaming and --play both say a game is about to start.
+            if (leftoverSession && vm.Mode == Mode.Gaming && command is "--gaming" or "--play")
+                tracker.ManualSwitch(Mode.Gaming, vm.CurrentGamePids, vm.Settings.ReturnWhenGameCloses || vm.SessionIsAutomatic);
             for (int i = 0; i < 50 && watcher is null; i++) await Task.Delay(200);
             Log.Write("Command line: " + command);
             switch (command)
             {
                 // The Vibe page's buttons switch no mode, so a session left over from before this start is not theirs to settle.
-                case "--open-all": await vm.OpenAllAsync(); return;
-                case "--close-all": await vm.CloseAllAsync(); return;
+                case "--open-all" or "--close-all":
+                    // They do nothing while a switch or another of them is running: wait for it, as the switches do,
+                    // and say so if it never ends, rather than drop the command without a word.
+                    for (int i = 0; i < 100 && !vm.CanVibeAct; i++) await Task.Delay(200);
+                    if (!vm.CanVibeAct)
+                    {
+                        Log.Write($"Command line {command}: VibeShift was still busy after 20 s, so it wasn't done");
+                        return;
+                    }
+                    if (command == "--open-all") await vm.OpenAllAsync();
+                    else await vm.CloseAllAsync();
+                    return;
                 case "--play":
                     // A fresh start is still listing the installed games: without the list there is no game to play.
-                    for (int i = 0; i < 50 && vm.PlayTarget is null; i++) await Task.Delay(200);
-                    await vm.PlayAsync();
+                    for (int i = 0; i < 50 && !vm.GamesLoaded; i++) await Task.Delay(200);
+                    if (vm.PlayTarget is null) Log.Write("Play: there is no game to play (none found, and none under My games)");
+                    else await vm.PlayAsync();
                     break;
                 default:
                     await vm.SwitchToAsync(command switch { "--gaming" => Mode.Gaming, "--coding" => Mode.Coding, _ => null });

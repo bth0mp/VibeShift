@@ -3,6 +3,8 @@
 # data folder, every built-in row off, no automatic switching, no hotkeys), and its stand-in apps have no window.
 # What it can't cover, because VibeShift announces it: switching back to vibe coding (a notification), and anything
 # in the window itself. Run after `dotnet build VibeShift.sln -c Release`, with Windows PowerShell 5.1.
+# It cleans up after itself, also on Ctrl+C. If its console is closed mid-run it can't: then end the VibeShift.exe
+# with a second tray icon, and any QuietCloser.exe / QuietGameApp.exe, and delete %TEMP%\vibeshift-quiet-*.
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Run this with Windows PowerShell 5.1 (powershell.exe): it compiles its stand-in apps with Add-Type -OutputAssembly' }
 $repo = Split-Path (Split-Path $PSScriptRoot)
@@ -18,6 +20,7 @@ function Check($name, $ok) { if ($ok) { "  ok    $name" } else { "  FAIL  $name"
 # After a section with a failed check, its log, before the next section starts a fresh one.
 function Show-Log { if ($script:showLog -and (Test-Path $log)) { '  log of this section:'; Get-Content $log | ForEach-Object { "    $_" } }; $script:showLog = $false }
 function Logged($text) { (Test-Path $log) -and [bool](Select-String -Path $log -SimpleMatch $text -Quiet) }
+function LoggedLike($pattern) { (Test-Path $log) -and [bool](Select-String -Path $log -Pattern $pattern -CaseSensitive -Quiet) }
 function Wait-Until($seconds, [scriptblock]$condition) {
     foreach ($i in 1..($seconds * 4)) { if (& $condition) { return $true }; Start-Sleep -Milliseconds 250 }
     $false
@@ -62,7 +65,7 @@ try {
         ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
     $vs = Start-Copy
     Start-Sleep 8
-    Check 'it starts, stays in the tray, and says which build it is' (-not $vs.HasExited -and $vs.MainWindowHandle -eq 0 -and (Logged ' started') -and (Logged 'Started in gaming mode'))
+    Check 'it starts, stays in the tray, and says which build it is' (-not $vs.HasExited -and $vs.MainWindowHandle -eq 0 -and (LoggedLike 'VibeShift \S+ started$') -and (Logged 'Started in gaming mode'))
     if (Logged 'Game running:') {
         $played = @((Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).GamesPlayed.PSObject.Properties.Name)
         "  note  a game is running: it was seen ($((Select-String -Path $log -SimpleMatch 'Game running:' | Select-Object -First 1).Line -replace '^.*Game running: ', '')), noted as played: $($played -join ', ')"
@@ -85,7 +88,8 @@ try {
     $read = { try { Get-Content $session -Raw | ConvertFrom-Json } catch { $null } }
     $wrote = Wait-Until 5 { @((& $read).OpenedForGame).Count -eq 1 }
     $s = & $read
-    Check '...and writing down that it opened it, and what the closed app held' ($wrote -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0 -and $null -ne $s.KilledGpuBytes)
+    # (The closed app's graphics memory is written too, but a stand-in holds none, so there is nothing to check it against.)
+    Check '...and writing down that it opened it, and the RAM the closed app held' ($wrote -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0)
     # Not switched back: that shows a notification. The copy is ended as it is; its session file goes with its folder.
     Show-Log
     Stop-Copy $vs
@@ -100,14 +104,28 @@ try {
     # page whatever the Close switches say, your own Claude and ChatGPT included.
     Write-Settings @{ CustomApps = @($closeMe) }
     $vs = Start-Copy
-    & $exe --open-all
-    Check '--open-all opens the app that is closed, and switches no mode' ((Wait-Until 20 { Logged 'Vibe page: opened [QuietCloser]' }) -and (Wait-Until 10 { (Mine 'QuietCloser').Count -eq 1 }) -and -not (Test-Path $session))
+    # The copy has by now written down how to start every AI app of yours that is running, and Open all opens whatever
+    # it knows how to start that isn't running. If one of yours has just closed, Open all would bring it back, over the
+    # game: look first, and leave the command out rather than risk it.
+    $known = @((Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).LaunchTargets.PSObject.Properties | ForEach-Object { $_.Value.ExePath } | Where-Object { $_ })
+    $closed = @($known | Where-Object { $path = $_; -not (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $path }) })
+    if ($closed.Count -gt 0) { "  note  --open-all was not sent: an app of yours has just closed ($($closed -join ', ')), and it would have been reopened" }
+    else {
+        & $exe --open-all
+        Check '--open-all opens the app that is closed, and switches no mode' ((Wait-Until 20 { Logged 'Vibe page: opened [QuietCloser]' }) -and (Wait-Until 10 { (Mine 'QuietCloser').Count -eq 1 }) -and -not (Test-Path $session))
+    }
+    Show-Log
     Stop-Copy $vs
     Start-Sleep 2
     Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
     Remove-Item $session, $log -ErrorAction SilentlyContinue
     # --play is the Play button: gaming mode first, then the game. The "game" is the other stand-in, on My games and
     # chosen as the Play button's game (so nothing from a real library is started).
+    # If the stand-in were not found under this id, Play would start the game played last from a real library. So the
+    # id is checked against the code that builds it before anything is sent.
+    if (-not (Select-String -Path (Join-Path $repo 'src\VibeShift.Core\Games\GameLibraries.cs') -SimpleMatch '"exe:" + exe.ToLowerInvariant()' -Quiet)) {
+        throw 'The id of a My games entry is no longer "exe:" + its path in lower case: fix this check before running it, or --play starts a real game'
+    }
     Write-Settings @{ MyGames = @($openMe); PlayGame = 'exe:' + $openMe.ToLowerInvariant() }
     $vs = Start-Copy
     & $exe --play

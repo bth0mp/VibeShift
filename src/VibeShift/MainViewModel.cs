@@ -162,14 +162,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var games = await Task.Run(() => GameLibraries.InstalledGames(mine, seen));
             if (load != gamesLoad) return;
             Games = games;
+            GamesLoaded = true;
             Raise(nameof(Games));
             RaisePlay();
         }
         catch (Exception e)
         {
+            GamesLoaded = true; // nothing more is coming: don't keep --play waiting for it
             Log.Write("Couldn't list installed games: " + e.Message);
         }
     }
+
+    /// <summary>The list of installed games has been read at least once (it is empty until then).</summary>
+    public bool GamesLoaded { get; private set; }
 
     /// <summary>
     /// Remembers that these programs are running games, for the Play button's "most recently played". Called on every
@@ -202,22 +207,33 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>One click from coding to in-game: switch to gaming mode (freeing the RAM first), then launch the game.</summary>
     public async Task PlayAsync()
     {
-        if (PlayTarget is not { } game || demo) return;
-        // A Vibe page action or a switch may still be finishing: wait for it (up to 20 s) rather than launch the
-        // game without freeing the RAM first.
-        for (int i = 0; i < 100 && (IsBusy || vibeBusy); i++) await Task.Delay(200);
-        if (Mode == Mode.Coding) await ToggleModeAsync(automatic: false);
-        if (Mode == Mode.Coding) Log.Write("Play: couldn't switch to gaming mode first; launching anyway");
+        // One at a time: a second press (or a second --play) while the first is still switching started the game twice.
+        if (PlayTarget is not { } game || demo || playing) return;
+        playing = true;
         try
         {
-            System.Diagnostics.Process.Start(game.ToStartInfo())?.Dispose();
-            Log.Write($"Play: launched {game.Name}");
+            // A Vibe page action or a switch may still be finishing: wait for it (up to 20 s) rather than launch the
+            // game without freeing the RAM first.
+            for (int i = 0; i < 100 && (IsBusy || vibeBusy); i++) await Task.Delay(200);
+            if (Mode == Mode.Coding) await ToggleModeAsync(automatic: false);
+            if (Mode == Mode.Coding) Log.Write("Play: couldn't switch to gaming mode first; launching anyway");
+            try
+            {
+                System.Diagnostics.Process.Start(game.ToStartInfo())?.Dispose();
+                Log.Write($"Play: launched {game.Name}");
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                Log.Write($"Play: couldn't launch {game.Name}: {e.Message}");
+            }
         }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        finally
         {
-            Log.Write($"Play: couldn't launch {game.Name}: {e.Message}");
+            playing = false;
         }
     }
+
+    private bool playing;
 
     private void RaisePlay()
     {
