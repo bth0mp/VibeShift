@@ -375,4 +375,12 @@ public sealed class StateTests : IDisposable
         Assert.True(File.Exists(Path.Combine(dir, "vibeshift.log.old")));
         Assert.True(new FileInfo(Path.Combine(dir, "vibeshift.log")).Length < 1024 * 1024);
     }
+
+    [Fact] // the same for the log: a program's name is written as its letters, without the marks that reorder them
+    public void Log_leaves_out_invisible_marks()
+    {
+        Log.Init(dir);
+        Log.Write("Looked like a game: D:\\Games\\photo\u202Egpj.exe");
+        Assert.Contains("Looked like a game: D:\\Games\\photogpj.exe", File.ReadAllText(Path.Combine(dir, "vibeshift.log")), StringComparison.Ordinal); // Ordinal: the default comparison ignores these very marks
+    }
 }

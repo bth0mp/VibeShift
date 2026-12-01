@@ -152,6 +152,17 @@ public class CatalogTests
     [InlineData("", "")]
     public void A_game_is_listed_by_its_name(string path, string expected) => Assert.Equal(expected, Format.FileLabel(path));
 
+    // A file name can carry invisible characters that turn the letters after them around ("photo" + U+202E + "gpj.exe"
+    // reads as photoexe.jpg). What is shown and asked about ("Was X a game?") has them taken out (2026-11-30
+    // security review). Line breaks stay: a logged error has them, and a file name can't.
+    [Fact]
+    public void Invisible_marks_in_a_file_name_are_left_out_of_what_is_shown()
+    {
+        Assert.Equal("photogpj (Games)", Format.FileLabel("D:\\Games\\photo\u202Egpj.exe"));
+        Assert.Equal("D:\\Games\\photogpj.exe", Format.Plain("D:\\Ga\u200Bmes\\pho\u200Fto\u202Egpj.exe\u0007"));
+        Assert.Equal("at A\r\n\tat B", Format.Plain("at A\r\n\tat B"));
+    }
+
     [Theory] // which build wrote this log: a build of main between releases carries the last release's number
     [InlineData("1.10.1+07e86b4b6a8d6f06b8daeaa49968390bd03db1d3", "1.10.1+07e86b4")]
     [InlineData("1.10.1+abc", "1.10.1+abc")]

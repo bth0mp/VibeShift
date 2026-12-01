@@ -14,11 +14,19 @@ public static class Format
             : (bytes / (double)GiB).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
 
     /// <summary>
+    /// Text as it is fit to show and to log: without the invisible characters a file name can carry (marks that turn
+    /// the letters after them around, zero-width ones, control characters). Line breaks and tabs stay.
+    /// </summary>
+    public static string Plain(string text) =>
+        string.Concat(text.Where(c => c is '\r' or '\n' or '\t' || char.GetUnicodeCategory(c) is not (UnicodeCategory.Format or UnicodeCategory.Control)));
+
+    /// <summary>
     /// A program by its file name, for a list: "Rusty's Retirement". With its folder when that says more: "Game
     /// (Omori)", since every RPG Maker game is Game.exe and a full path gets cut off before the part that differs.
     /// </summary>
     public static string FileLabel(string path)
     {
+        path = Plain(path);
         string name = Path.GetFileNameWithoutExtension(path);
         if (name.Length == 0) return path;
         string folder = Path.GetFileName(Path.GetDirectoryName(path) ?? "");

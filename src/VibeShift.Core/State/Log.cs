@@ -22,7 +22,8 @@ public static class Log
             {
                 if (File.Exists(path) && new FileInfo(path).Length > MaxBytes)
                     File.Move(path, path + ".old", overwrite: true);
-                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}{Environment.NewLine}");
+                // Plain: program names and paths end up here, and a file name can carry marks that reorder its letters.
+                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {Format.Plain(message)}{Environment.NewLine}");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

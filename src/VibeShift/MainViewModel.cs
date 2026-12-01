@@ -134,7 +134,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string GameGuessPath => Settings.GameGuesses.FirstOrDefault() ?? "";
     public string GameGuessName => GameGuessPath.Length > 0 ? Format.FileLabel(GameGuessPath) : "";
     public string GameGuessText => GameGuessPath.Length > 0 ? $"Was {GameGuessName} a game?" : "";
-    public string GameGuessTip => GameGuessPath.Length > 0 ? $"{GameGuessPath} ran full screen, and VibeShift didn't know it. Say yes and Auto mode switches when it starts." : "";
+    public string GameGuessTip => GameGuessPath.Length > 0 ? $"{Format.Plain(GameGuessPath)} ran full screen, and VibeShift didn't know it. Say yes and Auto mode switches when it starts." : "";
     public ICommand GuessIsGameCommand { get; }
     public ICommand GuessIsNotGameCommand { get; }
 
