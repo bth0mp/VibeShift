@@ -30,7 +30,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private SessionState? session;
     private Mode mode;
     private bool isBusy;
-    private string freeRamText = "", appsText = "", thirdValue = "", thirdDetail = "", freeRamDetail = "", appsDetail = "", busyText = "", appsMessage = "";
+    private string freeRamText = "", appsText = "", thirdValue = "", thirdDetail = "", freeRamDetail = "", appsDetail = "", busyText = "", appsMessage = "", announcement = "";
 
     public MainViewModel(JsonStore store, Settings settings, bool demo = false)
     {
@@ -895,8 +895,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string BusyText
     {
         get => busyText;
-        private set { if (Set(ref busyText, value)) Raise(nameof(PrimaryText)); }
+        private set { if (Set(ref busyText, value)) { Raise(nameof(PrimaryText)); Announcement = value; } }
     }
+
+    /// <summary>
+    /// For a screen reader, which is told each time this changes: the step a switch is on, then how it ended.
+    /// (On screen the same is spread over the button, the heading and the tiles, which it wouldn't read out unasked.)
+    /// </summary>
+    public string Announcement { get => announcement; private set => Set(ref announcement, value); }
 
     private static readonly int MySessionId = GetSessionId();
 
@@ -990,6 +996,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 session = await switcher.StartGamingAsync(Settings.Clone(), automatic, CurrentGamePids, progress);
                 failedReopen.Clear();
                 Mode = Mode.Gaming;
+                Announcement = $"Gaming mode. Freed {Format.Bytes(session.Freed)}." + (LeftOpenNotice is { } left ? $" {left.Title}. {left.Text}" : "");
             }
             else
             {
@@ -1009,6 +1016,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 session = null;
                 stats = store.LoadStats();
                 Mode = Mode.Coding;
+                Announcement = "Vibe coding mode. " + LastReturnMessage;
             }
             Switched?.Invoke(Mode, automatic);
         }
@@ -1019,6 +1027,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             // isn't overwritten by the next switch and Back to vibe coding still works.
             session = store.LoadSession();
             Mode = session is null ? Mode.Coding : Mode.Gaming;
+            Announcement = $"The switch did not finish. {ModeText}.";
             Switched?.Invoke(Mode, automatic); // keep the tray in step with the mode we ended up in
         }
         finally

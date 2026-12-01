@@ -1,8 +1,12 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Navigation;
 using Microsoft.Win32;
+using VibeShift.Core.State;
 
 namespace VibeShift;
 
@@ -22,6 +26,15 @@ public partial class MainWindow : Window
 
     public void ShowPage(string page) =>
         (page switch { "vibe" => VibeTab, "apps" => AppsTab, "settings" => SettingsTab, _ => HomeTab }).IsChecked = true;
+
+    // A screen reader says a live region's text only when it is told the text has changed. Nothing is made for it
+    // unless one is listening, and a window that isn't on screen has nothing to say it with.
+    private void Announce(object? sender, DataTransferEventArgs e)
+    {
+        if (!IsVisible || sender is not TextBlock { Text.Length: > 0 } region || !AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged)) return;
+        try { UIElementAutomationPeer.CreatePeerForElement(region)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged); }
+        catch (Exception ex) { Log.Write("Screen reader announcement failed: " + ex.Message); } // never worth failing a switch for
+    }
 
     private void AddVibeApp_Click(object sender, RoutedEventArgs e)
     {

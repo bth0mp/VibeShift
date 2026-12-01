@@ -62,6 +62,18 @@ public static class TrayPoke {
     }
 }
 '@
+# What a screen reader would be told: the name of every live region that says it has changed, in order.
+Add-Type -ReferencedAssemblies UIAutomationClient, UIAutomationTypes, WindowsBase -TypeDefinition @'
+using System; using System.Collections.Concurrent; using System.Windows.Automation;
+public static class Heard {
+    public static readonly ConcurrentQueue<string> Said = new ConcurrentQueue<string>();
+    public static void Listen(AutomationElement window) {
+        Automation.AddAutomationEventHandler(AutomationElementIdentifiers.LiveRegionChangedEvent, window, TreeScope.Subtree,
+            delegate(object sender, AutomationEventArgs e) { try { Said.Enqueue(((AutomationElement)sender).Current.Name); } catch { } });
+    }
+    public static void Stop() { Automation.RemoveAllEventHandlers(); }
+}
+'@
 $ae = [System.Windows.Automation.AutomationElement]
 $scope = [System.Windows.Automation.TreeScope]
 # An element of the test copy by name: its top-level windows first (fast), then inside them. Never another process.
@@ -278,6 +290,25 @@ try {
     $told = { (Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).ToldAboutTray -eq $true }
     Check 'closing the window keeps VibeShift running, and the first time is remembered as said' ((Wait-Until 10 $told) -and -not $vs.HasExited)
     Stop-Copy $vs
+
+    'What a screen reader hears'
+    Stop-IfGame
+    # The listener takes the window and nothing below it: nothing inside has been looked at when the switch starts,
+    # which is how a screen reader that has only just been turned on finds it.
+    Reset; Write-Settings @{ CustomApps = @($standIn); ForceCloseSeconds = 3 }
+    $vs = Start-Copy @()
+    $app = Start-Process $standIn -PassThru; $null = $app.Handle
+    Start-Sleep 1
+    [Heard]::Listen($ae::RootElement.FindFirst($scope::Children, (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $vs.Id))))
+    $said = { @([Heard]::Said.ToArray()) }
+    & $exe --gaming
+    Check 'a switch to gaming mode is said aloud: the step it is on, then how it ended' ((Wait-Until 45 { (& $said) -like 'Gaming mode. Freed *' }) -and ((& $said) -contains 'Closing 1 app...'))
+    & $exe --coding
+    Check '...and so is the switch back, with what it opened' (Wait-Until 45 { (& $said) -contains 'Vibe coding mode. Opened AsksToSave.' })
+    "  note  heard: $((& $said) -join ' | ')"
+    [Heard]::Stop()
+    Start-Sleep 3 # the stand-in, reopened through Explorer, starts a moment later
+    Stop-Copy $vs; Close-StandIns
 
     'Quit from the tray'
     Stop-IfGame
