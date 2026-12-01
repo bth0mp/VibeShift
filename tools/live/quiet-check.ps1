@@ -55,6 +55,13 @@ function Start-Copy {
     $p
 }
 function Stop-Copy($p) { if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(5000) | Out-Null } }
+# Is a real game running right now? Asked of VibeShift's own detection, with your data folder (your My games count).
+function Test-RealGame {
+    $testData = $env:VIBESHIFT_DATA
+    $env:VIBESHIFT_DATA = $oldData
+    try { & dotnet fsi (Join-Path $PSScriptRoot 'game-now.fsx') | Out-Null } finally { $env:VIBESHIFT_DATA = $testData }
+    $LASTEXITCODE -ne 0
+}
 
 $oldData = $env:VIBESHIFT_DATA
 $oldQuiet = $env:VIBESHIFT_QUIET
@@ -163,6 +170,28 @@ try {
     Check 'started with --play, it starts the game and stays in the tray' ((Wait-Until 40 { Logged 'Play: launched QuietGameApp' }) -and -not $vs.HasExited -and $vs.MainWindowHandle -eq 0)
     Start-Sleep 14
     Check '...and stays in gaming mode: no switch back before or after' ((Logged 'from before the last sign-out') -and -not (Logged 'Vibe coding mode') -and (Test-Path $session))
+    Show-Log
+    Stop-Copy $vs
+    Start-Sleep 2
+    Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
+    Remove-Item $session, $log -ErrorAction SilentlyContinue
+
+    'Auto mode, from a game starting to its closing'
+    # The "game" is the windowless stand-in, on My games. With a real game running Auto mode would react to that one
+    # instead, so this part is left out then.
+    if (Test-RealGame) { '  note  a game is running, so Auto mode was not exercised: it would have reacted to that game' }
+    else {
+        Write-Settings @{ CustomApps = @($closeMe); MyGames = @($openMe); AutoMode = $true; ReturnWhenGameCloses = $true; ForceCloseSeconds = 3 }
+        $vs = Start-Copy
+        $app = Start-Process $closeMe -PassThru; $null = $app.Handle   # after the copy: it spares what was in its job before it
+        Start-Sleep 4
+        $game = Start-Process $openMe -PassThru; $null = $game.Handle
+        Check 'a game starting is announced, with 10 seconds to say no' (Wait-Until 20 { Logged 'Auto mode: QuietGameApp started, gaming mode in 10 seconds' })
+        Check '...then VibeShift switches by itself and closes the app' ((Wait-Until 40 { Logged 'Gaming mode (auto)' }) -and $app.WaitForExit(8000))
+        Stop-Process -Id $game.Id -Force
+        Check '...and switches back once the game has closed, reopening the app' ((Wait-Until 45 { Logged 'Vibe coding mode: opened 1 of 1' }) -and (Wait-Until 15 { (Mine 'QuietCloser').Count -eq 1 }) -and (Wait-Until 5 { -not (Test-Path $session) }))
+        Check '...with both notifications in the log, not on screen' ((Logged 'Notification not shown (VIBESHIFT_QUIET): Gaming mode in 10 seconds') -and (Wait-Until 5 { Logged 'Notification not shown (VIBESHIFT_QUIET): Back to vibe coding' }))
+    }
 }
 finally {
     Stop-Copy $vs
