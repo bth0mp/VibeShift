@@ -326,6 +326,55 @@ try {
     Check 'No puts it under Not games, and nothing is left to ask' (Wait-Until 10 { @((& $saved).NotGames) -contains $celeste -and @((& $saved).GameGuesses).Count -eq 0 })
     Stop-Copy $vs
 
+    'A game Auto mode is leaving alone'
+    Stop-IfGame
+    # Auto mode switches for Character Map (the "game"), the switch back is made by hand while it still runs, and Home
+    # must say why nothing is closing now. When the game closes, the line goes.
+    Reset; Write-Settings @{ AutoMode = $true; MyGames = @($charmap) }
+    $vs = Start-Copy @()
+    Start-Process $charmap
+    if (-not (Wait-Until 40 { Logged 'Gaming mode (auto)' })) { throw 'Auto mode never switched for Character Map' }
+    & $exe --coding
+    $line = 'charmap is running. Auto mode is leaving it alone until it closes.'
+    $there = { try { [bool](Find $vs.Id $line 1) } catch { $false } }
+    Check 'Home says the game is being left alone' ((Wait-Until 30 { Logged 'Auto mode: leaving charmap alone' }) -and (Wait-Until 15 $there))
+    Close-Charmap
+    Check '...and stops saying so once it has closed' (Wait-Until 20 { -not (& $there) })
+    Stop-Copy $vs; Close-Charmap; Reset
+
+    'Copy details for a bug report'
+    Stop-IfGame
+    # The link writes the clipboard. What was on it is put back afterwards; if that is something this script can't put
+    # back (a picture, files), or the clipboard can't be read at all (Windows blocks it while the PC is locked), the
+    # link is not clicked.
+    $before = $null; $clipboard = 'text'
+    try { $before = Get-Clipboard -Raw; if ((Get-Clipboard -Format Image) -or (Get-Clipboard -Format FileDropList)) { $clipboard = 'other' } } catch { $clipboard = 'unreadable' }
+    if ($clipboard -eq 'other') { '  note  the clipboard holds something other than text, which could not be put back: the link was not clicked' }
+    elseif ($clipboard -eq 'unreadable') { '  note  the clipboard could not be read (Windows blocks it while the PC is locked): the link was not clicked' }
+    else {
+        # A switch there and back first, so the log has a path in it (the stand-in's, under the user folder).
+        Reset; Write-Settings @{ CustomApps = @($standIn); AutoMode = $true; ForceCloseSeconds = 3 }
+        $vs = Start-Copy @()
+        $app = Start-Process $standIn -PassThru; $null = $app.Handle
+        Start-Sleep 1
+        & $exe --gaming
+        if (-not (Wait-Until 45 { Logged 'Gaming mode (manual)' })) { throw 'the switch before copying never finished' }
+        & $exe --coding
+        if (-not (Wait-Until 45 { Logged 'Vibe coding mode' })) { throw 'the switch back before copying never finished' }
+        try {
+            (Find $vs.Id 'Settings').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            Click (Find $vs.Id 'Copy details for a bug report')
+            $copied = Wait-Until 5 { try { (Get-Clipboard -Raw) -like 'VibeShift *' } catch { $false } }
+            $text = [string](Get-Clipboard -Raw)
+        } finally { Set-Clipboard -Value $before }
+        Check 'the link copies the build, the Windows version, the mode, the settings and the log' ($copied -and $text -match '(?m)^Windows \d' -and $text -match '(?m)^In vibe coding mode\r?$' -and $text -match '(?m)^On: Auto mode' -and $text -match 'VibeShift \S+ started' -and $text -match 'Gaming mode \(manual\)')
+        Check '...with the user folder taken out of the paths' ($text -match '%USERPROFILE%' -and $text -notmatch [regex]::Escape($env:USERPROFILE) -and $text -notmatch ('\\' + [regex]::Escape($env:USERNAME) + '\\'))
+        $said = $false; try { $said = [bool](Find $vs.Id 'Copied. Paste it into your report' 5) } catch { }
+        Check '...and says it has' $said
+        Start-Sleep 3 # the stand-in, reopened through Explorer, starts a moment later
+        Stop-Copy $vs; Close-StandIns; Reset
+    }
+
     'Quit from the tray'
     Stop-IfGame
     Write-Settings
