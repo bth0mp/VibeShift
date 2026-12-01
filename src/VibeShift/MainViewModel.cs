@@ -297,10 +297,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     /// <summary>One click from coding to in-game: switch to gaming mode (freeing the RAM first), then launch the game.</summary>
-    public async Task PlayAsync()
+    /// <summary>The tray's "Play another game": the next few after the Play button's own, most recently played first.</summary>
+    public IReadOnlyList<InstalledGame> OtherGames => CanPlay ? Games.Where(g => g.Id != PlayTarget!.Id).Take(8).ToList() : [];
+
+    public Task PlayAsync() => PlayTarget is { } game ? PlayGameAsync(game) : Task.CompletedTask;
+
+    /// <summary>Plays a game by its id; nothing happens if it is no longer on the list.</summary>
+    public Task PlayGameAsync(string id) => Games.FirstOrDefault(g => g.Id == id) is { } game ? PlayGameAsync(game) : Task.CompletedTask;
+
+    private async Task PlayGameAsync(InstalledGame game)
     {
         // One at a time: a second press (or a second --play) while the first is still switching started the game twice.
-        if (PlayTarget is not { } game || demo || playing) return;
+        if (demo || playing) return;
         playing = true;
         try
         {

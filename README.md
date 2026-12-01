@@ -42,7 +42,7 @@ The first time you run it, Windows may show **"Windows protected your PC"**. Cli
 
 **Play button**
 
-- **▶ Play Deadlock** (or whichever game you played last) sits under Start gaming: one click closes your apps for gaming, opens your game-time apps, then launches the game through Steam or Epic. Pick a different game under **Settings → Play button**; your own games from **My games** are listed too.
+- **▶ Play Deadlock** (or whichever game you played last) sits under Start gaming: one click closes your apps for gaming, opens your game-time apps, then launches the game through Steam or Epic. Pick a different game under **Settings → Play button**; your own games from **My games** are listed too. For a one-off, the tray icon's menu has **Play another game** with the ones you played most recently.
 - With **Switch back when my game closes** on, that's the whole loop: one click to play, and your AI apps are back when you quit.
 
 **Game-time apps**

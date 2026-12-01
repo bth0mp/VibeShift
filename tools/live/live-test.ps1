@@ -377,6 +377,27 @@ try {
     Check '...and stays running, in the tray' (-not $vs.HasExited -and $vs.MainWindowHandle -eq 0)
     Stop-Copy $vs
 
+    'Tray: Play another game'
+    Stop-IfGame
+    # Two "games" on My games, both the stand-in under different names. The Play button's own game is the first; the
+    # tray offers the other one under "Play another game", among the games played most recently. That list also holds
+    # the real games installed on this PC, so the stand-in is written down as the one played last, and nothing is ever
+    # clicked there but the item with its name.
+    $first = Join-Path $dir 'FirstGame.exe'; $other = Join-Path $dir 'OtherGame.exe'
+    Copy-Item $standIn $first; Copy-Item $standIn $other
+    Reset; Write-Settings @{ MyGames = @($first, $other); PlayGame = 'exe:' + $first.ToLowerInvariant()
+                             GamesPlayed = @{ ('exe:' + $other.ToLowerInvariant()) = [DateTime]::UtcNow.ToString('o') } }
+    $vs = Start-Copy
+    $menu = TrayMenu $vs 'Play another game'
+    $expand = $null
+    if ($menu.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$expand)) { $expand.Expand() } else { Click $menu }
+    Click (Find $vs.Id 'OtherGame')
+    $running = { @(Get-Process OtherGame -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $other }).Count -eq 1 }
+    Check 'the tray starts another game than the Play button''s: gaming mode first, then that game' ((Wait-Until 30 { Logged 'Play: launched OtherGame' }) -and (Test-Path $session) -and (Wait-Until 10 $running) -and -not (Get-Process FirstGame -ErrorAction SilentlyContinue))
+    Stop-Copy $vs
+    Get-Process OtherGame, FirstGame -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Reset
+
     'Tray: When a game starts'
     Stop-IfGame
     Reset; Write-Settings

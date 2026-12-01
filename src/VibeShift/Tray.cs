@@ -31,18 +31,31 @@ public sealed class Tray : IDisposable
         Func<string, bool, Task> setApp,
         Func<string?> playText,
         Func<Task> play,
+        Func<IReadOnlyList<(string Id, string Name)>> otherGames,
+        Func<string, Task> playGame,
         Func<MainViewModel.GameStart> gameStart,
         Action<MainViewModel.GameStart> setGameStart)
     {
         var menu = new ContextMenuStrip();
         var playItem = new ToolStripMenuItem("Play", null, async (_, _) => await play()) { Font = new Font(menu.Font, FontStyle.Bold) };
         menu.Items.Add(playItem);
+        // The next few games after that one, most recently played first: gaming mode, then the game picked.
+        var othersItem = new ToolStripMenuItem("Play another game");
+        othersItem.DropDownItems.Add(new ToolStripMenuItem("(looking...)") { Enabled = false }); // an item with no children has no arrow
+        othersItem.DropDownOpening += (_, _) =>
+        {
+            othersItem.DropDownItems.Clear();
+            foreach (var (id, name) in otherGames())
+                othersItem.DropDownItems.Add(new ToolStripMenuItem(name.Replace("&", "&&"), null, async (_, _) => await playGame(id)));
+        };
+        menu.Items.Add(othersItem);
         menu.Opening += (_, _) =>
         {
             // "Play Deadlock": the Play button's game, shown only in vibe coding mode with a game to play.
             var text = playText();
-            playItem.Text = text ?? "";
+            playItem.Text = text?.Replace("&", "&&") ?? ""; // a lone & would underline the next letter
             playItem.Visible = text is not null;
+            othersItem.Visible = text is not null && otherGames().Count > 0;
         };
         toggleItem = new ToolStripMenuItem("Start gaming", null, async (_, _) => await toggle());
         menu.Items.Add(toggleItem);

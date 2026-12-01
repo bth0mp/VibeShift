@@ -171,6 +171,7 @@ public partial class App : Application
         tray = new Tray(ShowWindow, () => vm.ToggleModeAsync(automatic: false), QuitFromTray,
             vm.OpenAllAsync, vm.CloseAllAsync, vm.VibeAppsNow, vm.SetVibeAppAsync,
             () => vm.CanPlay ? "Play " + vm.PlayTarget!.Name : null, vm.PlayAsync,
+            () => vm.OtherGames.Select(g => (g.Id, g.Name)).ToList(), vm.PlayGameAsync,
             () => vm.GameStartChoice, choice => vm.GameStartChoice = choice);
         vm.PropertyChanged += (_, ev) =>
         {
