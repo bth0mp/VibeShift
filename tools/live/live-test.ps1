@@ -456,6 +456,20 @@ public static class GpuHolder {
     Get-Process GpuHolder -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $hog } | Stop-Process -Force -ErrorAction SilentlyContinue
     Reset
 
+    'What''s new, after an update'
+    Stop-IfGame
+    # The link is looked for, never clicked: a click opens the release notes in a browser.
+    $version = ((Get-Item $exe).VersionInfo.ProductVersion -split '\+')[0]
+    Reset; Write-Settings @{ LastRunVersion = '1.0.0' }
+    $vs = Start-Copy @()
+    $link = { try { [bool](Find $vs.Id "What's new in $version" 6) } catch { $false } }
+    Check "the first start of a newer copy shows ""What's new in $version"" on Home" (& $link)
+    Stop-Copy $vs
+    $vs = Start-Copy @()
+    Start-Sleep 2
+    Check '...and the next start does not' (-not (& $link))
+    Stop-Copy $vs
+
     'Quit from the tray'
     Stop-IfGame
     Write-Settings
