@@ -426,7 +426,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             // no log yet, or it can't be read just now: the rest is still worth having
         }
         return BugReport.Text(Build, $"Windows {Environment.OSVersion.Version}, {(Environment.Is64BitOperatingSystem ? "64" : "32")}-bit",
-            Mode, Settings, log, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            Mode, Settings, log, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName);
     }
 
     public void ReportCopied(bool ok)

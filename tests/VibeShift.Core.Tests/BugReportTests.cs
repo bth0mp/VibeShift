@@ -9,7 +9,7 @@ public class BugReportTests
     private static readonly Settings AllOff = new() { ReturnWhenGameCloses = false };
 
     private static string[] Report(Settings? s = null, Mode mode = Mode.Coding, params string[] log) =>
-        BugReport.Text("1.11.0+abc1234", "Windows 10.0.26100, 64-bit", mode, s ?? AllOff, log, @"C:\Users\Sam").Split(Environment.NewLine);
+        BugReport.Text("1.11.0+abc1234", "Windows 10.0.26100, 64-bit", mode, s ?? AllOff, log, @"C:\Users\Sam", "Sam").Split(Environment.NewLine);
 
     private static string[] LogOf(string[] report) => report.SkipWhile(l => !l.StartsWith("Log", StringComparison.Ordinal)).Skip(1).ToArray();
 
@@ -54,6 +54,29 @@ public class BugReportTests
     [Fact]
     public void A_log_with_no_start_in_it_is_given_as_it_is() =>
         Assert.Equal(["a", "b"], LogOf(Report(log: ["a", "b"])));
+
+    [Fact] // only a real entry counts as the start: the time at the very beginning of the line, then exactly those words.
+           // Text inside a message (indented when it is a later line of an entry) must not cut the log short.
+    public void Only_a_real_start_entry_counts_as_the_start()
+    {
+        string[] lines =
+        [
+            "2026-11-30 09:00:00  VibeShift 1.11.0+abc1234 started", "2026-11-30 09:01:00  Update failed: boom",
+            "    2026-11-30 09:02:00  VibeShift 9.9.9 started", "2026-11-30 09:03:00  Game running: My  VibeShift clone started",
+        ];
+        Assert.Equal(lines, LogOf(Report(log: lines)));
+    }
+
+    [Fact] // not only the folder VibeShift was told about: any user folder, on any drive or share, and the name by itself
+           // as a folder elsewhere. If the folder isn't known at all, its shape still gives it away.
+    public void User_folders_are_taken_out_by_their_shape_too()
+    {
+        string[] lines = [@"closed [custom:d:\users\alex\x.exe]", @"\\nas\Users\Sam\tool.exe", @"Game running: D:\Sam\Games\x.exe", @"D:\Samurai\Sam.exe"];
+        string[] expected = [@"closed [custom:%USERPROFILE%\x.exe]", @"%USERPROFILE%\tool.exe", @"Game running: D:\%USERNAME%\Games\x.exe", @"D:\Samurai\Sam.exe"];
+        Assert.Equal(expected, LogOf(Report(log: lines)));
+        var unknown = BugReport.Text("1", "w", Mode.Coding, AllOff, [@"Game running: C:\Users\Sam\Games\x.exe"], "", "").Split(Environment.NewLine);
+        Assert.Equal(@"Game running: %USERPROFILE%\Games\x.exe", unknown[^1]);
+    }
 
     [Fact] // the Windows user name is in most paths, and it is nobody's business in a public issue
     public void The_user_folder_is_left_out_of_every_path_whatever_its_case()

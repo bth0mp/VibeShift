@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using VibeShift.Core.Games;
 using VibeShift.Core.State;
 
@@ -12,11 +13,20 @@ public static class BugReport
 {
     public const int MaxLogLines = 80;
 
+    // A start as Log.Write and the App write it: the time at the very beginning of the line, then these words and
+    // nothing else. Text inside a message can't be one (later lines of an entry are indented).
+    private static readonly Regex Start = new(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  VibeShift \S+ started$", RegexOptions.CultureInvariant);
+
+    // Anybody's user folder, on any drive or share, up to the next backslash (so to the end of the line if none follows).
+    private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|\\\\[^\\]+)\\Users\\[^\\]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <param name="userProfile">
     /// The user's own folder (C:\Users\name). It is in most paths in the log and holds their Windows user name, which
-    /// has no business in a public issue: every mention becomes %USERPROFILE%.
+    /// has no business in a public issue: every mention becomes %USERPROFILE%, and so does anything shaped like a
+    /// user folder, known or not.
     /// </param>
-    public static string Text(string build, string windows, Mode mode, Settings s, IEnumerable<string> logLines, string userProfile)
+    /// <param name="userName">The name by itself, as a folder anywhere else (D:\name\Games), becomes %USERNAME%.</param>
+    public static string Text(string build, string windows, Mode mode, Settings s, IEnumerable<string> logLines, string userProfile, string userName)
     {
         // By the names the report form's own list uses. Ask me only counts with Auto mode off, as in the app.
         var on = new List<string>();
@@ -28,7 +38,7 @@ public static class BugReport
         if (s.StartWithWindows) on.Add("Start with Windows");
 
         var log = logLines.ToList();
-        int start = log.FindLastIndex(l => l.EndsWith(" started", StringComparison.Ordinal) && l.Contains("  VibeShift ", StringComparison.Ordinal));
+        int start = log.FindLastIndex(Start.IsMatch);
         if (start > 0) log = log.GetRange(start, log.Count - start);
         bool cut = log.Count > MaxLogLines;
         if (cut) log = log.GetRange(log.Count - MaxLogLines, MaxLogLines);
@@ -41,7 +51,14 @@ public static class BugReport
         };
         if (cut) lines.Add("(earlier lines left out)");
         string profile = userProfile.TrimEnd('\\');
-        lines.AddRange(profile.Length < 4 ? log : log.Select(l => l.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase)));
+        var nameAsFolder = userName.Length < 2 ? null
+            : new Regex(@"\\" + Regex.Escape(userName) + @"(?=\\|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        lines.AddRange(log.Select(line =>
+        {
+            if (profile.Length >= 4) line = line.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+            line = UserFolder.Replace(line, "%USERPROFILE%");
+            return nameAsFolder?.Replace(line, @"\%USERNAME%") ?? line;
+        }));
         return string.Join(Environment.NewLine, lines);
     }
 }
