@@ -5,6 +5,21 @@ public sealed record GamingRecord(DateTime StartedUtc, DateTime EndedUtc, long F
 
 public static class Stats
 {
+    /// <summary>
+    /// The welcome back after gaming: "You played Deadlock for 1 h 12 m. Opened Claude, Cursor." With no game seen,
+    /// the time alone; under a minute, no time at all.
+    /// </summary>
+    public static string WelcomeBack(TimeSpan lasted, IReadOnlyList<string> played, IReadOnlyList<string> opened, IReadOnlyList<string> failed, bool servicesStillPaused)
+    {
+        string time = lasted < TimeSpan.FromMinutes(1) ? ""
+            : played.Count > 0 ? $"You played {string.Join(" and ", played)} for {Format.Duration(lasted)}. "
+            : $"Gaming mode lasted {Format.Duration(lasted)}. ";
+        return time
+            + (opened.Count > 0 ? "Opened " + string.Join(", ", opened) + "." : "Your apps are ready.")
+            + (failed.Count > 0 ? " Couldn't open " + string.Join(", ", failed) + "." : "")
+            + (servicesStillPaused ? " Windows services are still paused: restart them in Settings." : "");
+    }
+
     /// <summary>"Last 7 days: 3 sessions · 4.2 GB freed · 5 h 10 m in gaming mode", or "" when there were none.</summary>
     public static string Week(IEnumerable<GamingRecord> records, DateTime nowUtc)
     {

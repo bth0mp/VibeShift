@@ -37,9 +37,11 @@ public sealed class StateTests : IDisposable
         Assert.False(Store().LoadSettings().ToldAboutTray); // said once, the first time the window is closed
         Assert.Null(Store().LoadSettings().LastRunVersion); // nothing written down yet: not the same as "an older version"
         Assert.Empty(Store().LoadSession()!.OpenedForGame);
+        Assert.Empty(Store().LoadSession()!.Played); // the games seen this session, for the welcome back
 
         File.WriteAllText(Path.Combine(dir, "settings.json"), "{\"KeepAppsThatAsk\": false}");
-        File.WriteAllText(Path.Combine(dir, "session.json"), "{\"LeftOpen\": [null, \"vscode\"], \"OpenedForGame\": [null, \"custom:c:\\\\obs\\\\obs64.exe\"]}");
+        File.WriteAllText(Path.Combine(dir, "session.json"), "{\"LeftOpen\": [null, \"vscode\"], \"OpenedForGame\": [null, \"custom:c:\\\\obs\\\\obs64.exe\"], \"Played\": [null, \"Deadlock\"]}");
+        Assert.Equal(new[] { "Deadlock" }, Store().LoadSession()!.Played);
         Assert.False(Store().LoadSettings().KeepAppsThatAsk);
         Assert.Equal(new[] { "vscode" }, Store().LoadSession()!.LeftOpen);
         Assert.Equal(new[] { @"custom:c:\obs\obs64.exe" }, Store().LoadSession()!.OpenedForGame);

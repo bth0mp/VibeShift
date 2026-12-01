@@ -194,6 +194,9 @@ public sealed class SessionState
     /// </summary>
     public List<string> OpenedForGame { get; set; } = [];
 
+    /// <summary>The games seen running this session, by name, for the welcome back ("You played Deadlock for 1 h 12 m").</summary>
+    public List<string> Played { get; set; } = [];
+
     /// <summary>Private RAM of the processes actually killed.</summary>
     public long KilledBytes { get; set; }
 
@@ -215,6 +218,7 @@ public sealed class SessionState
         StoppedServices.RemoveAll(x => x is null);
         ClosedEntryIds.RemoveAll(x => x is null);
         LeftOpen.RemoveAll(x => x is null);
+        Played.RemoveAll(x => x is null);
         OpenedForGame.RemoveAll(x => x is null);
     }
 }

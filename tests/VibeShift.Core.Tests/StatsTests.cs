@@ -25,6 +25,32 @@ public sealed class StatsTests : IDisposable
         Assert.Equal("Last 7 days: 2 sessions · 4.0 GB freed · 3 h 15 m in gaming mode", Stats.Week(records, now));
     }
 
+    // The welcome-back notification (and what a screen reader is told): what you played and for how long, then what opened.
+    [Fact]
+    public void Welcome_back_says_what_was_played_and_for_how_long()
+    {
+        Assert.Equal("You played Deadlock for 1 h 12 m. Opened Claude, Cursor.",
+            Stats.WelcomeBack(TimeSpan.FromMinutes(72), ["Deadlock"], ["Claude", "Cursor"], [], servicesStillPaused: false));
+        Assert.Equal("You played Deadlock and Hades for 45 m. Your apps are ready.",
+            Stats.WelcomeBack(TimeSpan.FromMinutes(45), ["Deadlock", "Hades"], [], [], false));
+    }
+
+    [Fact] // no game was seen (one VibeShift can't recognise, or none at all): the time alone
+    public void Welcome_back_gives_the_time_alone_when_no_game_was_seen() =>
+        Assert.Equal("Gaming mode lasted 45 m. Opened Claude.", Stats.WelcomeBack(TimeSpan.FromMinutes(45), [], ["Claude"], [], false));
+
+    [Fact] // there and straight back: "for 0 m" would be silly. Nor after a clock that went backwards.
+    public void Welcome_back_leaves_the_time_out_under_a_minute()
+    {
+        Assert.Equal("Opened Claude.", Stats.WelcomeBack(TimeSpan.FromSeconds(40), ["Deadlock"], ["Claude"], [], false));
+        Assert.Equal("Your apps are ready.", Stats.WelcomeBack(TimeSpan.FromMinutes(-5), [], [], [], false));
+    }
+
+    [Fact]
+    public void Welcome_back_still_says_what_went_wrong() =>
+        Assert.Equal("You played Deadlock for 2 m. Opened Claude. Couldn't open Cursor. Windows services are still paused: restart them in Settings.",
+            Stats.WelcomeBack(TimeSpan.FromMinutes(2), ["Deadlock"], ["Claude"], ["Cursor"], servicesStillPaused: true));
+
     [Fact]
     public void Week_is_empty_without_recent_sessions() =>
         Assert.Equal("", Stats.Week([new GamingRecord(now.AddDays(-20), now.AddDays(-20), GB)], now));

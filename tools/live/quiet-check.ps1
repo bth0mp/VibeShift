@@ -83,6 +83,18 @@ try {
     Stop-Copy $vs
     Remove-Item $session, $log -ErrorAction SilentlyContinue
 
+    'Coming back says what you played'
+    # A gaming session written by hand: an hour and a half old, with a game already noted in it.
+    Write-Settings
+    [ordered]@{ StartedUtc = [DateTime]::UtcNow.AddMinutes(-90).ToString('o'); Automatic = $false; Closed = @(); ClosedEntryIds = @(); Played = @('QuietGame') } |
+        ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
+    $vs = Start-Copy
+    & $exe --coding
+    Check 'the welcome back names the game and how long it was' ((Wait-Until 30 { -not (Test-Path $session) }) -and (Wait-Until 10 { LoggedLike 'Back to vibe coding: You played QuietGame( and .+)? for 1 h 3\d m\. Your apps are ready\.' }))
+    Show-Log
+    Stop-Copy $vs
+    Remove-Item $session, $log -ErrorAction SilentlyContinue
+
     'Starting up after an update'
     # Home's "What's new" link is in the window; what can be seen from here is that the newer copy noticed, wrote its
     # own version down, and has nothing to say the next time.

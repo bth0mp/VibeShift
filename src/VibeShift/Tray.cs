@@ -135,7 +135,7 @@ public sealed class Tray : IDisposable
     {
         if (Quiet)
         {
-            VibeShift.Core.State.Log.Write("Notification not shown (VIBESHIFT_QUIET): " + title);
+            VibeShift.Core.State.Log.Write($"Notification not shown (VIBESHIFT_QUIET): {title}: {text}");
             return;
         }
         balloonClick = onClick;

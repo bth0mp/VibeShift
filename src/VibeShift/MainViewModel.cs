@@ -98,6 +98,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (paths.SequenceEqual(playingPaths, StringComparer.OrdinalIgnoreCase)) return;
         playingPaths = paths;
         PlayingText = games.Count == 0 ? "" : "Playing " + string.Join(" and ", games.Select(g => g.Name).Distinct());
+        // For the welcome back. Kept with the session in memory: it is written out with the session's next save, if
+        // there is one, and a restart mid-session only costs the names (the time is still said).
+        if (session is { } gaming)
+            foreach (var name in games.Select(g => g.Name).Distinct().Where(n => !gaming.Played.Contains(n)).Take(Math.Max(0, 3 - gaming.Played.Count)).ToList())
+                gaming.Played.Add(name);
         Raise(nameof(PlayingText));
         Raise(nameof(IsPlaying));
     }
@@ -1169,10 +1174,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 failedReopen.Clear();
                 failedReopen.UnionWith(closed.Closed.Concat(targets.Values).Where(c => result.Failed.Contains(c.Name)).Select(c => c.EntryId));
                 SetPausedServices(result.StillPaused);
-                LastReturnMessage =
-                    (result.Opened.Count > 0 ? "Opened " + string.Join(", ", result.Opened) + "." : "Your apps are ready.")
-                    + (result.Failed.Count > 0 ? " Couldn't open " + string.Join(", ", result.Failed) + "." : "")
-                    + (result.StillPaused.Count > 0 ? " Windows services are still paused: restart them in Settings." : "");
+                LastReturnMessage = Stats.WelcomeBack(DateTime.UtcNow - closed.StartedUtc, closed.Played, result.Opened, result.Failed, result.StillPaused.Count > 0);
                 session = null;
                 stats = store.LoadStats();
                 Mode = Mode.Coding;

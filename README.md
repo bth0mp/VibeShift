@@ -34,7 +34,7 @@ The first time you run it, Windows may show **"Windows protected your PC"**. Cli
 **Back to vibe coding**
 
 - Reopens the apps VibeShift closed, in the order it closed them, plus your **vibe apps**: anything with its **Vibe** switch on, on the Apps page (Claude and ChatGPT, say) opens every time you come back, even if it wasn't open before. Apps that are already running are skipped.
-- **Switch back when my game closes** (on by default) does this for you about 10 seconds after your game exits, even if you clicked Start gaming yourself. A Windows notification tells you what opened.
+- **Switch back when my game closes** (on by default) does this for you about 10 seconds after your game exits, even if you clicked Start gaming yourself. A Windows notification tells you what you played, for how long, and what opened.
 - Microsoft Store apps (like Claude and ChatGPT) reopen through Windows, the same way the Start menu opens them.
 - If VibeShift crashes or your PC restarts in the middle of a game, it opens in gaming mode next time, so **Back to vibe coding** still knows what to reopen.
 - Shut down or signed out while in gaming mode? With **Switch back when my game closes** on, VibeShift switches back by itself a few seconds after it next starts, since that game is certainly closed. (It leaves this to you if Extra boost paused services, because restarting those needs an admin prompt.)
