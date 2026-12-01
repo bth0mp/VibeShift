@@ -49,6 +49,15 @@ public class BugReportTests
         Assert.DoesNotContain(report, l => l.StartsWith("Opens for gaming", StringComparison.Ordinal));
     }
 
+    [Fact] // an app's name is its product name, which is whatever its author wrote: a path with the user's folder in it
+           // is possible. The lines that name apps go through the same cleaning as the log's.
+    public void Every_line_that_can_carry_a_path_is_cleaned_the_same_way()
+    {
+        var clean = BugReport.Scrubber(@"C:\Users\Sam", "Sam");
+        Assert.Equal(@"Closes for gaming: Claude, %USERPROFILE%\Tools\My Tool, D:\%USERNAME%\x", clean(@"Closes for gaming: Claude, C:\Users\Sam\Tools\My Tool, D:\Sam\x"));
+        Assert.Equal("Opens for gaming: Discord", clean("Opens for gaming: Discord"));
+    }
+
     [Fact]
     public void The_log_is_given_from_the_last_start_on()
     {

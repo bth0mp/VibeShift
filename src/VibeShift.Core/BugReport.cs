@@ -26,6 +26,27 @@ public static class BugReport
     // Either slash: a command line or a tool's own message may write a path the other way round.
     private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|[\\/]{2}[^\\/]+)[\\/]Users[\\/][^\\/\]"",;:]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    /// <summary>The cleaning every line of the report gets that can carry a path: see <see cref="Text"/>.</summary>
+    public static Func<string, string> Scrubber(string userProfile, string userName)
+    {
+        // What may follow a folder's name where a path ends: a slash, or whatever a log line puts after a path.
+        const string end = @"(?=[\\/\]\)""',;:\s]|\.(?:\s|$)|$)"; // a full stop too, when it ends a sentence and not a file name
+        const RegexOptions anyCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        string profile = userProfile.TrimEnd('\\', '/');
+        // The known folder, whole (not the start of a longer name next to it), with either slash.
+        var known = profile.Length < 4 ? null
+            : new Regex(string.Join(@"[\\/]", profile.Split('\\', '/').Select(Regex.Escape)) + end, anyCase);
+        var nameAsFolder = userName.Length == 0 ? null : new Regex(@"([\\/])" + Regex.Escape(userName) + end, anyCase);
+        return line =>
+        {
+            // What is known for certain first, each only where the name ends; then anything else shaped like a user
+            // folder (another user's, a short NAME~1, one on a share), whole.
+            if (known is not null) line = known.Replace(line, "%USERPROFILE%");
+            if (nameAsFolder is not null) line = nameAsFolder.Replace(line, "$1%USERNAME%");
+            return UserFolder.Replace(line, "%USERPROFILE%");
+        };
+    }
+
     /// <param name="userProfile">
     /// The user's own folder (C:\Users\name). It is in most paths in the log and holds their Windows user name, which
     /// has no business in a public issue: every mention becomes %USERPROFILE%, and so does anything shaped like a
@@ -54,30 +75,17 @@ public static class BugReport
             $"VibeShift {build}", windows, mode == Mode.Gaming ? "In gaming mode" : "In vibe coding mode",
             "On: " + (on.Count > 0 ? string.Join(", ", on) : "none of the automatic settings"),
         };
-        // Which rows were on: "it closed X and shouldn't have" (or the other way round) starts here. Names only.
+        // Which rows were on: "it closed X and shouldn't have" (or the other way round) starts here. Names only, and
+        // cleaned like the log: a name is a product name, which is whatever its author wrote.
+        var clean = Scrubber(userProfile, userName);
         var entries = Switching.Switcher.Entries(s);
         var closes = entries.Where(e => s.IsOn(e) && !s.GameApps.Contains(e.Id)).Select(e => e.Name).ToList();
         var opens = entries.Where(e => s.GameApps.Contains(e.Id)).Select(e => e.Name).ToList();
-        lines.Add("Closes for gaming: " + (closes.Count > 0 ? string.Join(", ", closes) : "nothing"));
-        if (opens.Count > 0) lines.Add("Opens for gaming: " + string.Join(", ", opens));
+        lines.Add(clean("Closes for gaming: " + (closes.Count > 0 ? string.Join(", ", closes) : "nothing")));
+        if (opens.Count > 0) lines.Add(clean("Opens for gaming: " + string.Join(", ", opens)));
         lines.Add("Log, since VibeShift last started:");
         if (cut) lines.Add("(earlier lines left out)");
-        // What may follow a folder's name where a path ends: a slash, or whatever a log line puts after a path.
-        const string end = @"(?=[\\/\]\)""',;:\s]|\.(?:\s|$)|$)"; // a full stop too, when it ends a sentence and not a file name
-        const RegexOptions anyCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-        string profile = userProfile.TrimEnd('\\', '/');
-        // The known folder, whole (not the start of a longer name next to it), with either slash.
-        var known = profile.Length < 4 ? null
-            : new Regex(string.Join(@"[\\/]", profile.Split('\\', '/').Select(Regex.Escape)) + end, anyCase);
-        var nameAsFolder = userName.Length == 0 ? null : new Regex(@"([\\/])" + Regex.Escape(userName) + end, anyCase);
-        lines.AddRange(log.Select(line =>
-        {
-            // What is known for certain first, each only where the name ends; then anything else shaped like a user
-            // folder (another user's, a short NAME~1, one on a share), whole.
-            if (known is not null) line = known.Replace(line, "%USERPROFILE%");
-            if (nameAsFolder is not null) line = nameAsFolder.Replace(line, "$1%USERNAME%");
-            return UserFolder.Replace(line, "%USERPROFILE%");
-        }));
+        lines.AddRange(log.Select(clean));
         return string.Join(Environment.NewLine, lines);
     }
 }
