@@ -376,6 +376,18 @@ public sealed class StateTests : IDisposable
         Assert.True(new FileInfo(Path.Combine(dir, "vibeshift.log")).Length < 1024 * 1024);
     }
 
+    [Fact] // text with line breaks in it (an error's message, a product name) can't pass for further log entries
+    public void Log_indents_the_later_lines_of_one_entry()
+    {
+        Log.Init(dir);
+        Log.Write("Update failed: boom\r\n2026-11-30 20:00:00  Gaming mode (manual): forged\nand more");
+        var lines = File.ReadAllLines(Path.Combine(dir, "vibeshift.log"));
+        Assert.Equal(3, lines.Length);
+        Assert.EndsWith("  Update failed: boom", lines[0]);
+        Assert.Equal("    2026-11-30 20:00:00  Gaming mode (manual): forged", lines[1]);
+        Assert.Equal("    and more", lines[2]);
+    }
+
     [Fact] // the same for the log: a program's name is written as its letters, without the marks that reorder them
     public void Log_leaves_out_invisible_marks()
     {

@@ -161,6 +161,21 @@ public class CatalogTests
         Assert.Equal("photogpj (Games)", Format.FileLabel("D:\\Games\\photo\u202Egpj.exe"));
         Assert.Equal("D:\\Games\\photogpj.exe", Format.Plain("D:\\Ga\u200Bmes\\pho\u200Fto\u202Egpj.exe\u0007"));
         Assert.Equal("at A\r\n\tat B", Format.Plain("at A\r\n\tat B"));
+        Assert.Equal("ab", Format.Plain("a\u2028\u2029b")); // Unicode's own line and paragraph breaks
+        Assert.Equal("ab", Format.Plain("a\U000E0041\U000E0020b")); // invisible "tag" letters: two halves each, past the basic plane
+        Assert.Equal("a\U0001F600b", Format.Plain("a\U0001F600b")); // an emoji is two halves too, and stays
+    }
+
+    [Fact] // a name is one line, however it was written: an exe's product name can hold anything, line breaks included
+    public void A_name_is_cleaned_to_one_line_where_it_is_made()
+    {
+        Assert.Equal("My Game Name", Format.OneLine("  My\r\nGame\t Name "));
+        Assert.Equal(80, Format.OneLine(new string('x', 200)).Length);
+        Assert.Equal("photo", AppCatalog.Custom("C:\\T\\pho\u202Eto.exe").Name);
+        Assert.Equal("photogpj", VibeShift.Core.Games.GameRules.DisplayName("D:\\Games\\photo\u202Egpj.exe", []));
+        Assert.Equal("Deadlock", VibeShift.Core.Games.GameLibraries.ParseSteamAppManifest(
+            "\"AppState\"\n{\n\"appid\" \"1422450\"\n\"name\" \"Dead\u202Elock\"\n\"StateFlags\" \"4\"\n\"installdir\" \"Deadlock\"\n}")!.Name);
+        Assert.Equal("Fortnite", VibeShift.Core.Games.GameLibraries.ParseEpicGame("{\"AppName\": \"Fortnite\", \"DisplayName\": \"Fort\\u202Enite\"}")!.Name);
     }
 
     [Theory] // which build wrote this log: a build of main between releases carries the last release's number

@@ -848,7 +848,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (BlockList.IsBlocked(name, path, -1, Environment.ProcessId, new HashSet<int>())
             || string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
         {
-            AppsMessage = $"VibeShift won't close {name}: it's part of Windows or VibeShift itself.";
+            AppsMessage = $"VibeShift won't close {Format.OneLine(name)}: it's part of Windows or VibeShift itself.";
             return;
         }
         if (Settings.CustomApps.Contains(path, StringComparer.OrdinalIgnoreCase))

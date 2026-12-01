@@ -57,7 +57,9 @@ public static class GameRules
         [@"\Microsoft.4297127D64EC6_8wekyb3d8bbwe\", @"\Minecraft Launcher\runtime\", @"\.minecraft\runtime\"];
 
     /// <summary>A game's name for "Playing ...": its install folder (Deadlock, Hood Warfare 2), else the exe's name.</summary>
-    public static string DisplayName(string imagePath, IReadOnlyList<string> roots)
+    public static string DisplayName(string imagePath, IReadOnlyList<string> roots) => Format.OneLine(Name(imagePath, roots));
+
+    private static string Name(string imagePath, IReadOnlyList<string> roots)
     {
         if (MinecraftJava.Any(folder => imagePath.Contains(folder, StringComparison.OrdinalIgnoreCase))) return "Minecraft";
         foreach (var r in roots)

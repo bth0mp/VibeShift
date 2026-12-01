@@ -91,7 +91,8 @@ public static class AppCatalog
         {
             // keep the file name
         }
-        return new("custom:" + exePath.ToLowerInvariant(), name, EntryKind.Custom, [Path.GetFileNameWithoutExtension(exePath)],
+        // OneLine: a product name is whatever the exe's author wrote, line breaks and invisible marks included.
+        return new("custom:" + exePath.ToLowerInvariant(), Format.OneLine(name), EntryKind.Custom, [Path.GetFileNameWithoutExtension(exePath)],
             true, true, "#8b5cf6", PathContains: [exePath]);
     }
 

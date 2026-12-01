@@ -22,8 +22,11 @@ public static class Log
             {
                 if (File.Exists(path) && new FileInfo(path).Length > MaxBytes)
                     File.Move(path, path + ".old", overwrite: true);
-                // Plain: program names and paths end up here, and a file name can carry marks that reorder its letters.
-                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {Format.Plain(message)}{Environment.NewLine}");
+                // Plain: program names and paths end up here, and a name can carry marks that reorder its letters.
+                // Later lines of one entry (an error's stack) are indented, so nothing inside a message can pass for
+                // an entry of its own: only a real entry starts with the time.
+                string text = Format.Plain(message).ReplaceLineEndings(Environment.NewLine + "    ");
+                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {text}{Environment.NewLine}");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

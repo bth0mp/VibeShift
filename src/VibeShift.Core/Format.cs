@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace VibeShift.Core;
 
@@ -14,11 +15,32 @@ public static class Format
             : (bytes / (double)GiB).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
 
     /// <summary>
-    /// Text as it is fit to show and to log: without the invisible characters a file name can carry (marks that turn
-    /// the letters after them around, zero-width ones, control characters). Line breaks and tabs stay.
+    /// Text as it is fit to show and to log: without the characters nobody sees that a file or product name can carry
+    /// (marks that turn the letters after them around, zero-width and "tag" characters, control characters, Unicode's
+    /// own line breaks, private-use characters, half a surrogate pair). Ordinary line breaks and tabs stay.
+    /// Looked at a whole character at a time: some of these lie past the basic plane, as two chars each.
     /// </summary>
-    public static string Plain(string text) =>
-        string.Concat(text.Where(c => c is '\r' or '\n' or '\t' || char.GetUnicodeCategory(c) is not (UnicodeCategory.Format or UnicodeCategory.Control)));
+    public static string Plain(string text)
+    {
+        var plain = new StringBuilder(text.Length);
+        foreach (var rune in text.EnumerateRunes()) // half a pair comes out of this as U+FFFD
+        {
+            if (rune.Value is '\r' or '\n' or '\t'
+                || (rune.Value != 0xFFFD && Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.Format or UnicodeCategory.Control
+                    or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.PrivateUse)))
+                plain.Append(rune.ToString());
+        }
+        return plain.ToString();
+    }
+
+    /// <summary>
+    /// A name as it is fit to show: <see cref="Plain"/>, on one line, without space at the ends, and not endless.
+    /// </summary>
+    public static string OneLine(string text)
+    {
+        string line = string.Join(' ', Plain(text).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length <= 80 ? line : line[..80];
+    }
 
     /// <summary>
     /// A program by its file name, for a list: "Rusty's Retirement". With its folder when that says more: "Game
@@ -26,7 +48,7 @@ public static class Format
     /// </summary>
     public static string FileLabel(string path)
     {
-        path = Plain(path);
+        path = OneLine(path);
         string name = Path.GetFileNameWithoutExtension(path);
         if (name.Length == 0) return path;
         string folder = Path.GetFileName(Path.GetDirectoryName(path) ?? "");
