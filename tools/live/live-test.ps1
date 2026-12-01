@@ -399,6 +399,54 @@ try {
         Stop-Copy $vs; Close-StandIns; Reset
     }
 
+    'Graphics memory freed'
+    Stop-IfGame
+    # A stand-in that really holds graphics memory: a WPF window with enough screen-sized pictures stacked in it to add
+    # up to about 700 MB. It sits far off the screen, so nothing is seen of it. VibeShift closes it for gaming, and what
+    # it held must be in the session, in the log and on Home's FREED tile. On a PC whose graphics driver doesn't count
+    # memory by program (or with no graphics card: a build machine), the stand-in holds none and this part is left out.
+    $hog = Join-Path $dir 'GpuHolder.exe'
+    Add-Type -OutputAssembly $hog -OutputType WindowsApplication -ReferencedAssemblies PresentationFramework, PresentationCore, WindowsBase, System.Xaml -TypeDefinition @'
+using System; using System.Windows; using System.Windows.Controls; using System.Windows.Media; using System.Windows.Media.Imaging;
+public static class GpuHolder {
+    [STAThread] public static void Main() {
+        int w = (int)SystemParameters.PrimaryScreenWidth, h = (int)SystemParameters.PrimaryScreenHeight;
+        var grid = new Grid();
+        int layers = (int)((700L << 20) / ((long)w * h * 4)) + 1;
+        for (int i = 0; i < layers; i++)
+            grid.Children.Add(new Image { Source = new WriteableBitmap(w, h, 96, 96, PixelFormats.Pbgra32, null), Stretch = Stretch.Fill, Opacity = 0.02 });
+        var win = new Window { Title = "GpuHolder", WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowActivated = false, ShowInTaskbar = false,
+                               Left = -3 * w, Top = -3 * h, Width = w, Height = h, Background = Brushes.Black, Content = grid };
+        new Application().Run(win);
+    }
+}
+'@
+    Reset; Write-Settings @{ CustomApps = @($hog); ForceCloseSeconds = 3 }
+    $vs = Start-Copy @()
+    $holder = Start-Process $hog -PassThru; $null = $holder.Handle
+    $held = { try { ((Get-Counter "\GPU Process Memory(pid_$($holder.Id)_*)\Dedicated Usage" -ErrorAction Stop).CounterSamples | Measure-Object CookedValue -Sum).Sum } catch { 0 } }
+    if (-not (Wait-Until 20 { (& $held) -gt 300MB })) {
+        "  note  the stand-in holds no graphics memory to speak of here ($([math]::Round((& $held) / 1MB)) MB): the freed-memory line was not exercised"
+        Stop-Process -Id $holder.Id -Force -ErrorAction SilentlyContinue
+    } else {
+        $heldMB = [math]::Round((& $held) / 1MB)
+        Start-Sleep 4 # a refresh, so Home's CAN FREE has seen it
+        & $exe --gaming
+        if (-not (Wait-Until 45 { Logged 'Gaming mode (manual)' })) { throw 'the switch with the graphics-memory stand-in never finished' }
+        $s = Get-Content $session -Raw | ConvertFrom-Json
+        Check "an app holding $heldMB MB of graphics memory: what it held is written down when it is closed" ($holder.WaitForExit(5000) -and $s.KilledGpuBytes -gt 300MB -and [math]::Abs($s.KilledGpuBytes / 1MB - $heldMB) -lt 200)
+        $top = $ae::RootElement.FindFirst($scope::Children, (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $vs.Id)))
+        $shown = { @($top.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match '^\+ [\d.]+ (MB|GB) GPU$' }) }
+        Check '...and Home''s FREED tile shows it' (Wait-Until 15 { (& $shown).Count -ge 1 })
+        "  note  the tile says: $((& $shown) -join ', ')"
+        & $exe --coding
+        Wait-Until 30 { -not (Test-Path $session) } | Out-Null
+        Start-Sleep 3 # the stand-in, reopened through Explorer, starts a moment later
+    }
+    Stop-Copy $vs
+    Get-Process GpuHolder -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $hog } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Reset
+
     'Quit from the tray'
     Stop-IfGame
     Write-Settings
