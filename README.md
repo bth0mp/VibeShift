@@ -66,6 +66,9 @@ If another app already uses one of these, Settings says so. A shortcut is also l
 | `VibeShift.exe --gaming` | Switches to gaming mode (does nothing if you're already in it) |
 | `VibeShift.exe --coding` | Switches back to vibe coding |
 | `VibeShift.exe --toggle` | Switches to the other mode |
+| `VibeShift.exe --play` | Switches to gaming mode, then starts the Play button's game |
+| `VibeShift.exe --open-all` | Opens all your AI apps (the ⚡ page's **Open all**) |
+| `VibeShift.exe --close-all` | Closes all your AI apps (**Close all**), without switching modes |
 
 If VibeShift is already running, the command is passed to it and returns straight away. If it isn't, VibeShift starts in the tray and then switches.
 

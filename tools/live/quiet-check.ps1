@@ -14,7 +14,9 @@ New-Item -ItemType Directory $dir | Out-Null
 $log = Join-Path $dir 'vibeshift.log'
 $session = Join-Path $dir 'session.json'
 $failed = New-Object System.Collections.Generic.List[string]
-function Check($name, $ok) { if ($ok) { "  ok    $name" } else { "  FAIL  $name"; $failed.Add($name) } }
+function Check($name, $ok) { if ($ok) { "  ok    $name" } else { "  FAIL  $name"; $failed.Add($name); $script:showLog = $true } }
+# After a section with a failed check, its log, before the next section starts a fresh one.
+function Show-Log { if ($script:showLog -and (Test-Path $log)) { '  log of this section:'; Get-Content $log | ForEach-Object { "    $_" } }; $script:showLog = $false }
 function Logged($text) { (Test-Path $log) -and [bool](Select-String -Path $log -SimpleMatch $text -Quiet) }
 function Wait-Until($seconds, [scriptblock]$condition) {
     foreach ($i in 1..($seconds * 4)) { if (& $condition) { return $true }; Start-Sleep -Milliseconds 250 }
@@ -77,17 +79,46 @@ try {
     & $exe --gaming
     Check 'the command switches the running copy to gaming mode' (Wait-Until 30 { Logged 'Gaming mode (manual)' })
     Check '...closing the app that is switched on' ($app.WaitForExit(5000))
-    Check '...opening the game app' ((Wait-Until 15 { (Mine 'QuietGameApp').Count -eq 1 }) -and (Logged 'Game apps: opened [QuietGameApp]'))
-    $s = Get-Content $session -Raw | ConvertFrom-Json
-    Check '...and writing down that it opened it, and what the closed app held' (@($s.OpenedForGame).Count -eq 1 -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0 -and $null -ne $s.KilledGpuBytes)
+    # VibeShift logs the game app once it has seen it running itself (it looks every half second), then saves the
+    # session: wait for each rather than look the instant the process appears.
+    Check '...opening the game app' ((Wait-Until 15 { (Mine 'QuietGameApp').Count -eq 1 }) -and (Wait-Until 15 { Logged 'Game apps: opened [QuietGameApp]' }))
+    $read = { try { Get-Content $session -Raw | ConvertFrom-Json } catch { $null } }
+    $wrote = Wait-Until 5 { @((& $read).OpenedForGame).Count -eq 1 }
+    $s = & $read
+    Check '...and writing down that it opened it, and what the closed app held' ($wrote -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0 -and $null -ne $s.KilledGpuBytes)
     # Not switched back: that shows a notification. The copy is ended as it is; its session file goes with its folder.
+    Show-Log
+    Stop-Copy $vs
+    Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep 2
+    Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
+    Remove-Item $session, $log -ErrorAction SilentlyContinue
+
+    'More commands'
+    # --open-all is the Vibe page's Open all. The one closed app this copy knows how to open is the stand-in.
+    # NEVER add --close-all (or anything else that does Close all) to a script: it closes every AI app on the Vibe
+    # page whatever the Close switches say, your own Claude and ChatGPT included.
+    Write-Settings @{ CustomApps = @($closeMe) }
+    $vs = Start-Copy
+    & $exe --open-all
+    Check '--open-all opens the app that is closed, and switches no mode' ((Wait-Until 20 { Logged 'Vibe page: opened [QuietCloser]' }) -and (Wait-Until 10 { (Mine 'QuietCloser').Count -eq 1 }) -and -not (Test-Path $session))
+    Stop-Copy $vs
+    Start-Sleep 2
+    Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
+    Remove-Item $session, $log -ErrorAction SilentlyContinue
+    # --play is the Play button: gaming mode first, then the game. The "game" is the other stand-in, on My games and
+    # chosen as the Play button's game (so nothing from a real library is started).
+    Write-Settings @{ MyGames = @($openMe); PlayGame = 'exe:' + $openMe.ToLowerInvariant() }
+    $vs = Start-Copy
+    & $exe --play
+    Check '--play switches to gaming mode, then starts the game' ((Wait-Until 30 { Logged 'Play: launched QuietGameApp' }) -and (Test-Path $session) -and (Wait-Until 10 { (Mine 'QuietGameApp').Count -eq 1 }))
 }
 finally {
     Stop-Copy $vs
     Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep 2 # a game app that Explorer is still starting for the copy that has just gone
     Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
-    if ($failed.Count -gt 0 -and (Test-Path $log)) { ''; 'log of the last check:'; Get-Content $log }
+    Show-Log
     $env:VIBESHIFT_DATA = $oldData
     Start-Sleep 1
     Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue

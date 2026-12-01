@@ -395,11 +395,12 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static readonly string[] Commands = ["--gaming", "--coding", "--toggle"];
+    private static readonly string[] Commands = ["--gaming", "--coding", "--toggle", "--play", "--open-all", "--close-all"];
 
     /// <summary>
-    /// --gaming / --coding / --toggle, from this copy's own command line or signalled by a second launch. Waits for the
-    /// game watcher first (a fresh start hasn't found the game libraries yet), so the switch still protects a running game.
+    /// A command from this copy's own command line, or signalled by a second launch: --gaming / --coding / --toggle
+    /// switch modes, --play is the Play button, --open-all / --close-all are the Vibe page's two buttons. Waits for the
+    /// game watcher first (a fresh start hasn't found the game libraries yet), so a switch still protects a running game.
     /// </summary>
     private async Task RunCommandAsync(string command)
     {
@@ -408,7 +409,20 @@ public partial class App : Application
         {
             for (int i = 0; i < 50 && watcher is null; i++) await Task.Delay(200);
             Log.Write("Command line: " + command);
-            await vm.SwitchToAsync(command switch { "--gaming" => Mode.Gaming, "--coding" => Mode.Coding, _ => null });
+            switch (command)
+            {
+                // The Vibe page's buttons switch no mode, so a session left over from before this start is not theirs to settle.
+                case "--open-all": await vm.OpenAllAsync(); return;
+                case "--close-all": await vm.CloseAllAsync(); return;
+                case "--play":
+                    // A fresh start is still listing the installed games: without the list there is no game to play.
+                    for (int i = 0; i < 50 && vm.PlayTarget is null; i++) await Task.Delay(200);
+                    await vm.PlayAsync();
+                    break;
+                default:
+                    await vm.SwitchToAsync(command switch { "--gaming" => Mode.Gaming, "--coding" => Mode.Coding, _ => null });
+                    break;
+            }
             // Gaming mode left over from before this start (a shutdown, a crash) may be set to switch back within
             // seconds: after a sign-out it counts as the game closed. --gaming then did nothing, and the apps came back
             // ~10 s later (2026-11-23 review). The command says a game is about to start: wait for it, as after a click.
