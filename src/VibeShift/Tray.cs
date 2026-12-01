@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -34,7 +35,9 @@ public sealed class Tray : IDisposable
         Func<IReadOnlyList<(string Id, string Name)>> otherGames,
         Func<string, Task> playGame,
         Func<MainViewModel.GameStart> gameStart,
-        Action<MainViewModel.GameStart> setGameStart)
+        Action<MainViewModel.GameStart> setGameStart,
+        Func<string?> pauseText,
+        Action togglePause)
     {
         var menu = new ContextMenuStrip();
         var playItem = new ToolStripMenuItem("Play", null, async (_, _) => await play()) { Font = new Font(menu.Font, FontStyle.Bold) };
@@ -84,9 +87,19 @@ public sealed class Tray : IDisposable
                      (MainViewModel.GameStart.Auto, "Automatic"),
                  })
             startItem.DropDownItems.Add(new ToolStripMenuItem(label, null, (_, _) => setGameStart(choice)) { Tag = choice });
+        // "Pause for 1 hour" / "Resume now (paused until 22:15)": for an evening when the apps should stay open
+        // whatever starts, without having to remember to switch Auto mode back on. Not there when the choice is Off.
+        var pauseSeparator = new ToolStripSeparator();
+        var pauseItem = new ToolStripMenuItem("Pause for 1 hour", null, (_, _) => togglePause());
+        startItem.DropDownItems.Add(pauseSeparator);
+        startItem.DropDownItems.Add(pauseItem);
         startItem.DropDownOpening += (_, _) =>
         {
-            foreach (ToolStripMenuItem item in startItem.DropDownItems) item.Checked = Equals(item.Tag, gameStart());
+            foreach (var item in startItem.DropDownItems.OfType<ToolStripMenuItem>().Where(i => i.Tag is MainViewModel.GameStart))
+                item.Checked = Equals(item.Tag, gameStart());
+            var text = pauseText();
+            pauseItem.Text = text ?? "";
+            pauseItem.Visible = pauseSeparator.Visible = text is not null;
         };
         menu.Items.Add(startItem);
         menu.Items.Add(new ToolStripSeparator());

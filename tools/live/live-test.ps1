@@ -540,6 +540,39 @@ public static class GpuHolder {
     Check 'choosing Ask me saves it' (Wait-Until 5 { (& $saved).AskOnGameStart -eq $true -and (& $saved).AutoMode -eq $false })
     Stop-Copy $vs
 
+    'Tray: Pause for 1 hour'
+    Stop-IfGame
+    Reset; Write-Settings @{ AutoMode = $true }
+    $vs = Start-Copy
+    $saved = { Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json }
+    # The submenu's item whose name starts a given way (the one to resume has the time in it).
+    $startsWith = {
+        param($prefix)
+        $mine = New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $vs.Id)
+        foreach ($i in 1..100) {
+            foreach ($top in $ae::RootElement.FindAll($scope::Children, $mine)) {
+                foreach ($el in $top.FindAll($scope::Descendants, (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))) {
+                    if ($el.Current.Name -like "$prefix*") { return $el }
+                }
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        throw "no menu item starting with '$prefix' in the test copy's menus"
+    }
+    $open = {
+        $menu = TrayMenu $vs 'When a game starts'
+        $expand = $null
+        if ($menu.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$expand)) { $expand.Expand() } else { Click $menu }
+    }
+    & $open; Click (& $startsWith 'Pause for 1 hour')
+    $until = { $u = (& $saved).AutoPausedUntilUtc; if ($u) { ([DateTime]$u).ToUniversalTime() } }
+    Check 'the tray pauses Auto mode for an hour' (Wait-Until 5 { $u = & $until; $u -and [math]::Abs(($u - [DateTime]::UtcNow).TotalMinutes - 60) -lt 2 })
+    Start-Sleep 1
+    & $open; Click (& $startsWith 'Resume now')
+    Check '...and resumes it' (Wait-Until 5 { -not (& $saved).AutoPausedUntilUtc })
+    Check '...both in the log' ((Logged 'When a game starts: paused until') -and (Logged 'When a game starts: no longer paused'))
+    Stop-Copy $vs
+
     'Ask me'
     Stop-IfGame
     Reset; Write-Settings @{ AskOnGameStart = $true; MyGames = @($charmap) }

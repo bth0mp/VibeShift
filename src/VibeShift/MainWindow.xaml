@@ -133,6 +133,13 @@
                             AutomationProperties.Name="{Binding PlayingText, StringFormat='{}{0}: not a game'}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{Binding PlayingText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
+                <!-- While vibe coding: "Pause for 1 hour" is on. One line, and the way out of it -->
+                <DockPanel Margin="2,0,2,10" Visibility="{Binding HasAutoPausedLine, Converter={StaticResource Visible}}">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Resume" Command="{Binding ResumeAutoCommand}" Margin="12,0,0,0"
+                            ToolTip="Ends the pause now" AutomationProperties.Name="Resume: end the pause now" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding AutoPausedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip="A game that starts during the pause is left alone afterwards too, until it closes." />
+                </DockPanel>
                 <!-- While vibe coding with Auto mode on: a game is running and nothing is closing, and this is why -->
                 <TextBlock Style="{StaticResource Hint}" Text="{Binding GamesLeftAloneText}" TextWrapping="Wrap" Margin="2,0,2,10"
                            ToolTip="You switched back to vibe coding while it was running, kept your apps open when it started, or the switch couldn't be made then. A game you start after it closes switches as usual."
@@ -330,6 +337,15 @@
                             <TextBlock Text="When a game starts" VerticalAlignment="Center" />
                         </DockPanel>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="{Binding GameStartHint}" />
+                        <!-- For one evening: nothing switches or asks, and it comes back on by itself -->
+                        <Button Style="{StaticResource LinkButton}" Content="Pause for 1 hour" Command="{Binding PauseAutoCommand}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                ToolTip="Nothing switches or asks when a game starts for the next hour. A game that starts meanwhile is left alone afterwards too."
+                                Visibility="{Binding CanPauseAuto, Converter={StaticResource Visible}}" />
+                        <DockPanel Margin="0,6,0,0" Visibility="{Binding IsAutoPaused, Converter={StaticResource Visible}}">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Resume" Command="{Binding ResumeAutoCommand}" Margin="12,0,0,0"
+                                    AutomationProperties.Name="Resume: end the pause now" />
+                            <TextBlock Text="{Binding AutoPausedText}" Foreground="{DynamicResource HighlightBrush}" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
                         <Rectangle Height="1" Fill="{DynamicResource BorderBrush}" Margin="0,11" />
                         <DockPanel>
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ReturnWhenGameCloses}" VerticalAlignment="Center"

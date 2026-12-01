@@ -14,11 +14,12 @@ $drawn = 0
 foreach ($theme in 'dark', 'light', 'contrast') {
     foreach ($page in 'home', 'vibe', 'apps', 'settings', 'quit') {
         # 'asked' is gaming mode with one app left open because it asked a question: Home and Apps show it.
-        # 'guess' is vibe coding mode with "Was X a game?" waiting: Home shows it.
+        # 'guess' is vibe coding mode with every line Home can show there ("Was X a game?", a game left alone, a
+        # pause, What's new); Settings shows the pause too.
         foreach ($demo in 'coding', 'gaming', 'asked', 'guess') {
             if ($page -eq 'quit' -and $demo -ne 'gaming') { continue } # the dialog only exists in gaming mode
             if ($demo -eq 'asked' -and $page -notin 'home', 'apps') { continue }
-            if ($demo -eq 'guess' -and $page -ne 'home') { continue }
+            if ($demo -eq 'guess' -and $page -notin 'home', 'settings') { continue }
             $png = Join-Path $Out "$theme-$page-$demo.png"
             Remove-Item $png -ErrorAction SilentlyContinue
             $p = Start-Process $Exe -ArgumentList '--screenshot', "`"$png`"", '--theme', $theme, '--page', $page, '--demo', $demo -PassThru

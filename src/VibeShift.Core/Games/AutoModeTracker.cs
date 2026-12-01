@@ -35,13 +35,18 @@ public sealed class AutoModeTracker(TimeSpan backDelay, TimeSpan startDelay = de
     /// <paramref name="gamePids"/> for a tick. Null (tests) falls back to the detected games.
     /// </param>
     /// <param name="askOnly">"Ask me": a new game gives Ask once, and nothing switches until the user does.</param>
+    /// <param name="paused">
+    /// "Pause for 1 hour": nothing starts gaming mode or asks, and the games running meanwhile are left alone for good
+    /// (until they close), so the end of the pause doesn't close anyone's apps mid-game. Switching back is not held up.
+    /// </param>
     public AutoAction Update(IReadOnlyCollection<int> gamePids, Mode mode, DateTime nowUtc, bool autoStart = true, bool canSwitch = true,
-        IReadOnlyCollection<int>? alive = null, bool askOnly = false)
+        IReadOnlyCollection<int>? alive = null, bool askOnly = false, bool paused = false)
     {
         suppressed.IntersectWith(alive ?? gamePids);
 
         if (mode == Mode.Coding)
         {
+            if (paused) suppressed.UnionWith(gamePids); // and so the test below finds nothing to act on
             if (!autoStart || !gamePids.Any(pid => !suppressed.Contains(pid)))
             {
                 countdownSince = null; // gone before the countdown ended (a splash, a launcher): nothing starts

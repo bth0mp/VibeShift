@@ -54,6 +54,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             MarkNotAGame();
             return Task.CompletedTask;
         });
+        PauseAutoCommand = new RelayCommand(() => { PauseAuto(TimeSpan.FromHours(1)); return Task.CompletedTask; });
+        ResumeAutoCommand = new RelayCommand(() => { ResumeAuto(); return Task.CompletedTask; });
         GuessIsGameCommand = new RelayCommand(() => AnswerGuess(isGame: true));
         GuessIsNotGameCommand = new RelayCommand(() => AnswerGuess(isGame: false));
         if (!demo) stats = store.LoadStats();
@@ -130,6 +132,62 @@ public sealed class MainViewModel : INotifyPropertyChanged
         NotGames.Remove(path);
         Raise(nameof(HasNotGames));
         SaveSettings();
+    }
+
+    // ----- Pause for 1 hour -----
+
+    /// <summary>
+    /// "When a game starts" is paused: until the time is up nothing switches or asks, and a game that starts meanwhile
+    /// is left alone afterwards too. For an evening when the apps should stay open whatever is started.
+    /// </summary>
+    public bool IsAutoPaused => Settings.AutoPausedUntilUtc is { } until && DateTime.UtcNow < until && GameStartChoice != GameStart.Off;
+    public bool CanPauseAuto => GameStartChoice != GameStart.Off && !IsAutoPaused;
+    public bool HasAutoPausedLine => IsCoding && IsAutoPaused;
+    private string PausedUntil => Settings.AutoPausedUntilUtc is { } until ? until.ToLocalTime().ToString("t") : "";
+    public string AutoPausedText => IsAutoPaused ? $"Paused until {PausedUntil}: nothing switches when a game starts." : "";
+    /// <summary>The tray's item: what a click on it would do now, or null when there is nothing to pause.</summary>
+    public string? PauseMenuText => IsAutoPaused ? $"Resume now (paused until {PausedUntil})" : CanPauseAuto ? "Pause for 1 hour" : null;
+    public ICommand PauseAutoCommand { get; }
+    public ICommand ResumeAutoCommand { get; }
+
+    private void RaiseAutoPause()
+    {
+        foreach (var n in new[] { nameof(IsAutoPaused), nameof(CanPauseAuto), nameof(HasAutoPausedLine), nameof(AutoPausedText) }) Raise(n);
+    }
+
+    public void PauseAuto(TimeSpan time)
+    {
+        if (GameStartChoice == GameStart.Off) return;
+        Settings.AutoPausedUntilUtc = DateTime.UtcNow + time;
+        Log.Write("When a game starts: paused until " + Settings.AutoPausedUntilUtc.Value.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+        SaveSettings();
+        RaiseAutoPause();
+    }
+
+    public void ResumeAuto()
+    {
+        if (Settings.AutoPausedUntilUtc is null) return;
+        Settings.AutoPausedUntilUtc = null;
+        Log.Write("When a game starts: no longer paused");
+        SaveSettings();
+        RaiseAutoPause();
+    }
+
+    /// <summary>Every poll: once the pause has run out, forget it and say so (once).</summary>
+    public void RefreshAutoPause()
+    {
+        if (demo || Settings.AutoPausedUntilUtc is not { } until || DateTime.UtcNow < until) return;
+        Settings.AutoPausedUntilUtc = null;
+        Log.Write("When a game starts: the pause is over");
+        RaiseAutoPause();
+        try
+        {
+            store.SaveSettings(Settings); // not SaveSettings(): nothing the game watcher or hotkeys care about changed
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Log.Write("Couldn't save the end of the pause: " + e.Message); // on the poll that runs Auto mode: it goes out with the next save
+        }
     }
 
     // ----- Games Auto mode is leaving alone -----
@@ -769,9 +827,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (value == GameStartChoice) return;
             Settings.AutoMode = value == GameStart.Auto;
             Settings.AskOnGameStart = value == GameStart.Ask;
+            Settings.AutoPausedUntilUtc = null; // choosing again is the end of a pause
             SaveSettings();
             Raise();
             Raise(nameof(GameStartHint));
+            RaiseAutoPause();
         }
     }
 
@@ -1023,7 +1083,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set
         {
             if (!Set(ref mode, value)) return;
-            foreach (var n in new[] { nameof(IsGaming), nameof(IsCoding), nameof(ModeText), nameof(ThirdLabel), nameof(ListTitle), nameof(PrimaryText), nameof(CanPlay), nameof(HasGameGuess), nameof(HasGamesLeftAlone) })
+            foreach (var n in new[] { nameof(IsGaming), nameof(IsCoding), nameof(ModeText), nameof(ThirdLabel), nameof(ListTitle), nameof(PrimaryText), nameof(CanPlay), nameof(HasGameGuess), nameof(HasGamesLeftAlone), nameof(HasAutoPausedLine) })
                 Raise(n);
         }
     }
@@ -1395,6 +1455,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             RaiseGameGuess();
             WhatsNewUrl = "https://github.com/bth0mp/VibeShift/releases"; // the link after an update, in the same picture
             SetGamesLeftAlone(["Deadlock"]); // and the line about a game Auto mode is leaving alone: Home at its fullest
+            Settings.AutoMode = true;
+            Settings.AutoPausedUntilUtc = DateTime.UtcNow.AddHours(1); // and "Paused until ..."
+            RaiseAutoPause();
         }
         // Read on a worker thread, as a refresh does, so a render shows what the running app would.
         if (iconNames is not null) icons = Task.Run(() => iconNames.ToDictionary(kv => kv.Key, kv => AppIcons.For(kv.Value))).Result;

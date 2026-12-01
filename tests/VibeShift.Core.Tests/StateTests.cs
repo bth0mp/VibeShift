@@ -36,6 +36,7 @@ public sealed class StateTests : IDisposable
         Assert.Empty(Store().LoadSettings().GamesPlayed);
         Assert.False(Store().LoadSettings().ToldAboutTray); // said once, the first time the window is closed
         Assert.Null(Store().LoadSettings().LastRunVersion); // nothing written down yet: not the same as "an older version"
+        Assert.Null(Store().LoadSettings().AutoPausedUntilUtc); // "Pause for 1 hour" was never clicked
         Assert.Empty(Store().LoadSession()!.OpenedForGame);
         Assert.Empty(Store().LoadSession()!.Played); // the games seen this session, for the welcome back
 

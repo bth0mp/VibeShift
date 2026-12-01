@@ -40,6 +40,12 @@ public sealed class Settings
     public bool AutoMode { get; set; }
 
     /// <summary>
+    /// "Pause for 1 hour": until this time nothing switches or asks when a game starts, whatever AutoMode and
+    /// AskOnGameStart say. Null when not paused. Kept across a restart.
+    /// </summary>
+    public DateTime? AutoPausedUntilUtc { get; set; }
+
+    /// <summary>
     /// The one-time notice that closing the window leaves VibeShift running by the clock has been shown. Without it,
     /// a first-time user takes the app for closed, and Auto mode later closes their apps "by itself".
     /// </summary>

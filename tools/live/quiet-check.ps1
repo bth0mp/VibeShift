@@ -259,6 +259,33 @@ try {
         Remove-Item $session, $log -ErrorAction SilentlyContinue
     }
 
+    'Auto mode, paused'
+    # "Pause for 1 hour", here with half a minute left of it. A game that starts during the pause changes nothing, and
+    # is left alone when the pause ends too (nobody wants their apps closed mid-game because a timer ran out). A game
+    # that starts after it switches as usual.
+    if (Test-RealGame) { '  note  a game is running, so the pause was not exercised: Auto mode would have reacted to that game' }
+    else {
+        Write-Settings @{ CustomApps = @($closeMe); MyGames = @($openMe); AutoMode = $true; ReturnWhenGameCloses = $true; ForceCloseSeconds = 3
+                          AutoPausedUntilUtc = [DateTime]::UtcNow.AddSeconds(35).ToString('o') }
+        $vs = Start-Copy
+        $app = Start-Process $closeMe -PassThru; $null = $app.Handle
+        $game = Start-Process $openMe -PassThru; $null = $game.Handle
+        Check 'paused: a game starting is seen, and nothing switches' ((Wait-Until 15 { Logged 'Game running: QuietGameApp' }) -and (Wait-Until 10 { -not (Logged 'gaming mode in 10 seconds') }) -and -not (Test-Path $session))
+        Check '...the end of the pause is logged, and that game is still left alone' ((Wait-Until 45 { Logged 'When a game starts: the pause is over' }) -and (Wait-Until 15 { Logged 'Auto mode: leaving QuietGameApp alone' }) -and -not (Logged 'started, gaming mode in 10 seconds') -and -not $app.HasExited)
+        Stop-Process -Id $game.Id -Force
+        Start-Sleep 5
+        $game = Start-Process $openMe -PassThru; $null = $game.Handle
+        Check '...and a game that starts after the pause switches as usual' ((Wait-Until 20 { Logged 'started, gaming mode in 10 seconds' }) -and (Wait-Until 40 { Logged 'Gaming mode (auto)' }) -and $app.WaitForExit(8000))
+        Stop-Process -Id $game.Id -Force
+        Wait-Until 40 { -not (Test-Path $session) } | Out-Null
+        Show-Log
+        Stop-Copy $vs
+        Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep 2
+        Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
+        Remove-Item $session, $log -ErrorAction SilentlyContinue
+    }
+
     'Auto mode, from a game starting to its closing'
     # The "game" is the windowless stand-in, on My games. With a real game running Auto mode would react to that one
     # instead, so this part is left out then.

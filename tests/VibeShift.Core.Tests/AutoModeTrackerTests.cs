@@ -119,6 +119,43 @@ public class AutoModeTrackerTests
         Assert.Equal(AutoAction.Ask, T.Update(new[] { 8 }, Mode.Coding, t0.AddSeconds(30), askOnly: true));
     }
 
+    // "Pause for 1 hour": for an evening when the apps should stay open whatever starts. Nothing starts gaming mode
+    // while it lasts, and a game that started during it is left alone afterwards too: nobody wants their apps closed
+    // an hour into a game because a timer ran out.
+    [Fact]
+    public void Paused_a_game_starting_does_nothing_and_is_left_alone_after_the_pause()
+    {
+        Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0, paused: true));
+        Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0.AddSeconds(30), paused: true)); // no countdown ran out meanwhile
+        Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0.AddSeconds(3600))); // the pause is over, the game still runs
+        Assert.True(C.LeavingAlone(new[] { 7 }));
+        Assert.Equal(AutoAction.StartSoon, C.Update(new[] { 7, 8 }, Mode.Coding, t0.AddSeconds(3603))); // a game started after it counts
+    }
+
+    [Fact]
+    public void A_pause_ends_a_countdown_that_was_running()
+    {
+        Assert.Equal(AutoAction.StartSoon, C.Update(new[] { 7 }, Mode.Coding, t0));
+        Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0.AddSeconds(5), paused: true));
+        Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0.AddSeconds(15))); // not StartGaming: ten seconds have passed, but it was called off
+    }
+
+    [Fact]
+    public void Paused_Ask_me_does_not_ask_and_does_not_ask_afterwards_about_that_game()
+    {
+        Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0, askOnly: true, paused: true));
+        Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0.AddSeconds(3600), askOnly: true));
+        Assert.Equal(AutoAction.Ask, C.Update(new[] { 7, 8 }, Mode.Coding, t0.AddSeconds(3603), askOnly: true));
+    }
+
+    [Fact] // a pause is about starting. Gaming mode that is already on still ends when its game closes.
+    public void A_pause_does_not_hold_up_the_switch_back()
+    {
+        T.Update(new[] { 7 }, Mode.Coding, t0); // Auto mode switched (no countdown on this tracker)
+        T.Update(new[] { 7 }, Mode.Gaming, t0.AddSeconds(3), paused: true);
+        Assert.Equal(AutoAction.BackToCoding, T.Update(None, Mode.Gaming, t0.AddSeconds(20), paused: true));
+    }
+
     [Fact] // 2026-11 audit: the setting was only read when a switch happened, so changing it mid-session did nothing
     public void Return_setting_changed_mid_session_applies_at_once()
     {

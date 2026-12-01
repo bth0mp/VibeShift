@@ -173,7 +173,8 @@ public partial class App : Application
             vm.OpenAllAsync, vm.CloseAllAsync, vm.VibeAppsNow, vm.SetVibeAppAsync,
             () => vm.CanPlay ? "Play " + vm.PlayTarget!.Name : null, vm.PlayAsync,
             () => vm.OtherGames.Select(g => (g.Id, g.Name)).ToList(), vm.PlayGameAsync,
-            () => vm.GameStartChoice, choice => vm.GameStartChoice = choice);
+            () => vm.GameStartChoice, choice => vm.GameStartChoice = choice,
+            () => vm.PauseMenuText, () => { if (vm.IsAutoPaused) vm.ResumeAuto(); else vm.PauseAuto(TimeSpan.FromHours(1)); });
         vm.PropertyChanged += (_, ev) =>
         {
             if (ev.PropertyName is nameof(MainViewModel.PlayingText)) tray?.Update(vm.Mode, vm.TrayDetail);
@@ -495,6 +496,7 @@ public partial class App : Application
         try
         {
             if (window.IsVisible) await vm.RefreshAsync();
+            vm.RefreshAutoPause();
             // Watch for games starting (Auto mode) or, all through gaming mode, for the game closing (Auto mode or
             // "Switch back when my game closes") and for gaming mode outliving it.
             var s = vm.Settings;
@@ -524,10 +526,12 @@ public partial class App : Application
                 vm.NotePlaying(found.Where(g => g.Path is not null).Select(g => g.Path!).ToList());
                 vm.SetPlaying(gaming ? found.Where(g => g.Path is not null).Select(g => (GameRules.DisplayName(g.Path!, vm.GameRoots), g.Path!)).ToList() : []);
                 // Automatic switches never show or activate the window; only the tray tooltip changes.
+                bool paused = vm.IsAutoPaused; // "Pause for 1 hour": nothing starts or asks, and what runs meanwhile is left alone for good
                 var action = tracker.Update(vm.CurrentGamePids, vm.Mode, Now, autoStart: s.AutoMode || ask, canSwitch: vm.CanVibeAct,
-                    alive: alive, askOnly: ask);
+                    alive: alive, askOnly: ask, paused: paused);
                 // Auto mode on, a game running and nothing happening: Home says why, and the log does once.
-                bool alone = !gaming && s.AutoMode && action == AutoAction.None && tracker.LeavingAlone(vm.CurrentGamePids);
+                // (Not while paused: Home says "Paused until ..." then, which covers every game.)
+                bool alone = !gaming && s.AutoMode && !paused && action == AutoAction.None && tracker.LeavingAlone(vm.CurrentGamePids);
                 // By its process name when its path can't be read just now (anti-cheat): the line must not come and go.
                 IReadOnlyList<string> spared = alone
                     ? found.Select(g => g.Path is { } path ? GameRules.DisplayName(path, vm.GameRoots) : g.Name).Distinct().ToList() : [];
