@@ -147,6 +147,7 @@ VibeShift asks an app to close the way its X button does, then waits (5 seconds 
 - Anything you add under **My games**.
 - Launchers, crash reporters, anti-cheat services, installers and non-game Steam apps such as Wallpaper Engine are ignored. League of Legends' own client counts as the game (it's where you queue between matches).
 - VibeShift also notes when it sees one of your Play button games running, so **Play** can offer the one you played last. It only sees games while it is looking for them: in gaming mode, or with **When a game starts** set to Ask me or Automatic.
+- A program VibeShift doesn't know is never treated as a game by itself. But when one has been in front for a minute, filling the screen and holding a good deal of graphics memory (500 MB or more), VibeShift notes it, and Home asks **Was Hades a game?** the next time you look. **Yes, add it** puts it on My games, so Auto mode switches for it from then on; **No** puts it under Not games. Either way it is asked once.
 - While you're in gaming mode, Home shows what VibeShift sees you playing (**Playing Deadlock**). If that's not a game (an idle game or desktop pet you leave running all day), click **Not a game** and VibeShift ignores it from then on. They're listed under **Not games** in Settings, where you can undo it.
 
 **Your clicks always win:**
@@ -166,7 +167,7 @@ If that second prompt is cancelled, or times out because you weren't at the PC w
 - VibeShift only goes online to check GitHub for updates: when you click **Check for updates**, or by itself (when it starts, then once a day) if you turn that on. No telemetry, no accounts.
 - It runs as a normal app, without admin rights. Only [Extra boost](#extra-boost) asks for admin: when you click Start gaming, and again when VibeShift switches back.
 - Its files live in `%APPDATA%\VibeShift`:
-  - `settings.json`: your choices, how to start each app VibeShift has seen running (so it can open it for you), and when it last saw each of your games running (so the Play button knows which you played last).
+  - `settings.json`: your choices, how to start each app VibeShift has seen running (so it can open it for you), when it last saw each of your games running (so the Play button knows which you played last), and any program it is waiting to ask you about (**Was X a game?**).
   - `session.json`: what to reopen. It only exists while you're in gaming mode.
   - `stats.json`: when your last 90 days of gaming sessions started and ended, and the RAM each one freed.
   - `vibeshift.log`: a short log of switches and the games VibeShift saw start and close, handy if you open an issue. When an app is left open because it asked a question, the log notes what kind of window it was showing, never the window's title. **Settings → About → Open log folder** takes you there.

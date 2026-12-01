@@ -24,6 +24,12 @@ public sealed class Settings
 
     /// <summary>Exes the user said aren't games ("Not a game"): never detected, even inside a game library.</summary>
     public List<string> NotGames { get; set; } = [];
+
+    /// <summary>
+    /// "Was X a game?": exes that ran full screen and looked like games Auto mode didn't know, each waiting for a
+    /// yes (My games) or a no (Not games) on Home. Nothing is done with them until then.
+    /// </summary>
+    public List<string> GameGuesses { get; set; } = [];
     public bool AutoMode { get; set; }
 
     /// <summary>
@@ -103,7 +109,7 @@ public sealed class Settings
     /// <summary>Drops null list entries from a hand-edited file and upgrades older files' choices.</summary>
     internal void Normalize()
     {
-        foreach (var list in new[] { KnownApps, CustomApps, MyGames, NotGames, BoostServices, PausedServices, VibeApps, GameApps }) list.RemoveAll(x => x is null);
+        foreach (var list in new[] { KnownApps, CustomApps, MyGames, NotGames, GameGuesses, BoostServices, PausedServices, VibeApps, GameApps }) list.RemoveAll(x => x is null);
         foreach (var bad in LaunchTargets.Where(kv => kv.Value is null).Select(kv => kv.Key).ToList()) LaunchTargets.Remove(bad);
         // With no wait at all, every app still answers when it's looked at, and all of them would be "left open".
         if (ForceCloseSeconds < 1) ForceCloseSeconds = 1;

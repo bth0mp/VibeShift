@@ -96,6 +96,24 @@ public static class AppWindows
     }
 
     /// <summary>
+    /// Whether a window fills a screen the way a game does: it covers all of it and has no title bar. (A maximized
+    /// window reaches past the edges too, and all the way down when the taskbar hides itself, but keeps its title bar.)
+    /// </summary>
+    public static bool FillsScreen((int Left, int Top, int Right, int Bottom) window, (int Left, int Top, int Right, int Bottom) screen, bool hasTitleBar) =>
+        !hasTitleBar && window.Left <= screen.Left && window.Top <= screen.Top && window.Right >= screen.Right && window.Bottom >= screen.Bottom;
+
+    /// <summary>The same for a real window, on the screen it is on. False for one that is minimized or gone.</summary>
+    public static bool FillsScreen(IntPtr window)
+    {
+        if (Win32.IsIconic(window) || !Win32.GetWindowRect(window, out var w)) return false;
+        var info = new Win32.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<Win32.MONITORINFO>() };
+        if (!Win32.GetMonitorInfo(Win32.MonitorFromWindow(window, Win32.MONITOR_DEFAULTTONEAREST), ref info)) return false;
+        bool titleBar = ((long)Win32.GetWindowLongPtr(window, Win32.GWL_STYLE) & Win32.WS_CAPTION) == Win32.WS_CAPTION;
+        var s = info.rcMonitor;
+        return FillsScreen((w.Left, w.Top, w.Right, w.Bottom), (s.Left, s.Top, s.Right, s.Bottom), titleBar);
+    }
+
+    /// <summary>
     /// Brings a window back to the front, restoring it first if it is minimized (a full-screen game minimizes when it
     /// loses the foreground). False when Windows wouldn't allow it. Never waits for the window's own thread: a game
     /// that is busy loading must not hold up the switch.

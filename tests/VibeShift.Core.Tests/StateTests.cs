@@ -44,6 +44,14 @@ public sealed class StateTests : IDisposable
         Assert.Equal(new[] { @"custom:c:\obs\obs64.exe" }, Store().LoadSession()!.OpenedForGame);
     }
 
+    [Fact] // "Was X a game?": what waits for an answer survives a restart; a hand-edited null does not
+    public void Game_guesses_are_saved_and_a_null_is_dropped()
+    {
+        Assert.Empty(Store().LoadSettings().GameGuesses);
+        File.WriteAllText(Path.Combine(dir, "settings.json"), "{\"GameGuesses\": [null, \"D:\\\\Games\\\\Hades\\\\Hades.exe\"]}");
+        Assert.Equal(new[] { @"D:\Games\Hades\Hades.exe" }, Store().LoadSettings().GameGuesses);
+    }
+
     [Fact] // 2026-11-27 review: with no wait at all, every app still answers when it is looked at, and all were "left open"
     public void A_hand_edited_wait_of_nothing_becomes_one_second()
     {

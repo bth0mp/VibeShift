@@ -54,6 +54,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             MarkNotAGame();
             return Task.CompletedTask;
         });
+        GuessIsGameCommand = new RelayCommand(() => AnswerGuess(isGame: true));
+        GuessIsNotGameCommand = new RelayCommand(() => AnswerGuess(isGame: false));
         if (!demo) stats = store.LoadStats();
     }
 
@@ -120,6 +122,60 @@ public sealed class MainViewModel : INotifyPropertyChanged
         NotGames.Remove(path);
         Raise(nameof(HasNotGames));
         SaveSettings();
+    }
+
+    // ----- Was X a game? -----
+
+    /// <summary>
+    /// Home, while vibe coding: one question about a full-screen program Auto mode didn't know (the first of those
+    /// waiting). Yes puts it on My games, No on Not games; either way it is never asked about again.
+    /// </summary>
+    public bool HasGameGuess => IsCoding && Settings.GameGuesses.Count > 0;
+    public string GameGuessPath => Settings.GameGuesses.FirstOrDefault() ?? "";
+    public string GameGuessName => GameGuessPath.Length > 0 ? Format.FileLabel(GameGuessPath) : "";
+    public string GameGuessText => GameGuessPath.Length > 0 ? $"Was {GameGuessName} a game?" : "";
+    public string GameGuessTip => GameGuessPath.Length > 0 ? $"{GameGuessPath} ran full screen, and VibeShift didn't know it. Say yes and Auto mode switches when it starts." : "";
+    public ICommand GuessIsGameCommand { get; }
+    public ICommand GuessIsNotGameCommand { get; }
+
+    private void RaiseGameGuess()
+    {
+        foreach (var n in new[] { nameof(HasGameGuess), nameof(GameGuessPath), nameof(GameGuessName), nameof(GameGuessText), nameof(GameGuessTip) }) Raise(n);
+    }
+
+    /// <summary>Notes a program that looked like a game, to be asked about on Home. A few at most wait at once.</summary>
+    public void OfferGame(string path)
+    {
+        if (demo || Settings.GameGuesses.Count >= 5 || Settings.GameGuesses.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
+        Settings.GameGuesses.Add(path);
+        Log.Write("Looked like a game (full screen, in front for a minute): " + path);
+        RaiseGameGuess();
+        try
+        {
+            store.SaveSettings(Settings); // not SaveSettings(): nothing the game watcher or hotkeys care about changed
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Called from the poll that also runs Auto mode, like NotePlaying: it goes out with the next save.
+            Log.Write("Couldn't save the question about it: " + e.Message);
+        }
+    }
+
+    private Task AnswerGuess(bool isGame)
+    {
+        if (Settings.GameGuesses.FirstOrDefault() is not { } path) return Task.CompletedTask;
+        Settings.GameGuesses.RemoveAt(0);
+        Log.Write($"Was it a game? {(isGame ? "Yes" : "No")}: {path}");
+        var (saved, shown) = isGame ? (Settings.MyGames, MyGames) : (Settings.NotGames, NotGames);
+        if (!saved.Contains(path, StringComparer.OrdinalIgnoreCase))
+        {
+            saved.Add(path);
+            shown.Add(path);
+        }
+        Raise(nameof(HasNotGames));
+        RaiseGameGuess();
+        SaveSettings(); // rebuilds the game watcher with the answer
+        return Task.CompletedTask;
     }
 
     // ----- Play button -----
@@ -842,7 +898,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set
         {
             if (!Set(ref mode, value)) return;
-            foreach (var n in new[] { nameof(IsGaming), nameof(IsCoding), nameof(ModeText), nameof(ThirdLabel), nameof(ListTitle), nameof(PrimaryText), nameof(CanPlay) })
+            foreach (var n in new[] { nameof(IsGaming), nameof(IsCoding), nameof(ModeText), nameof(ThirdLabel), nameof(ListTitle), nameof(PrimaryText), nameof(CanPlay), nameof(HasGameGuess) })
                 Raise(n);
         }
     }
@@ -1205,9 +1261,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// shell:AppsFolder name, to draw real icons in place of the letters. <paramref name="asked"/>: gaming mode with
     /// one app (Cursor) left open because it asked a question, so that state can be looked at too.
     /// </summary>
-    public void LoadDemo(Mode demoMode, IReadOnlyDictionary<string, string>? iconNames = null, bool asked = false)
+    public void LoadDemo(Mode demoMode, IReadOnlyDictionary<string, string>? iconNames = null, bool asked = false, bool guess = false)
     {
         Mode = demoMode;
+        if (guess)
+        {
+            Settings.GameGuesses.Add(@"D:\Games\Hades\Hades.exe");
+            RaiseGameGuess();
+        }
         // Read on a worker thread, as a refresh does, so a render shows what the running app would.
         if (iconNames is not null) icons = Task.Run(() => iconNames.ToDictionary(kv => kv.Key, kv => AppIcons.For(kv.Value))).Result;
         var sample = new (string Id, long Bytes, bool On)[]

@@ -310,6 +310,22 @@ try {
     Start-Sleep 3 # the stand-in, reopened through Explorer, starts a moment later
     Stop-Copy $vs; Close-StandIns
 
+    'Was it a game?'
+    Stop-IfGame
+    # Noticing the full-screen program takes one that holds real graphics memory, which no stand-in here does. What is
+    # checked: the question on Home, and what its two answers do.
+    $hades = 'D:\Games\Hades\Hades.exe'; $celeste = 'D:\Games\Celeste\Celeste.exe'
+    Reset; Write-Settings @{ GameGuesses = @($hades, $celeste) }
+    $vs = Start-Copy @()
+    $saved = { Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json }
+    $sees = { param($name) try { [bool](Find $vs.Id $name 10) } catch { $false } }
+    Check 'Home asks about a program that looked like a game' (& $sees 'Was Hades a game?')
+    Click (Find $vs.Id 'Hades is a game: add it to My games')
+    Check 'Yes puts it on My games, and the next one is asked about' ((Wait-Until 10 { @((& $saved).MyGames) -contains $hades -and @((& $saved).GameGuesses).Count -eq 1 }) -and (& $sees 'Was Celeste a game?'))
+    Click (Find $vs.Id 'Celeste is not a game')
+    Check 'No puts it under Not games, and nothing is left to ask' (Wait-Until 10 { @((& $saved).NotGames) -contains $celeste -and @((& $saved).GameGuesses).Count -eq 0 })
+    Stop-Copy $vs
+
     'Quit from the tray'
     Stop-IfGame
     Write-Settings

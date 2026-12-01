@@ -26,6 +26,7 @@ public partial class App : Application
     // before starting, so a misdetection or an unsaved file can be saved with one click.
     private readonly AutoModeTracker tracker = new(TimeSpan.FromSeconds(10), startDelay: TimeSpan.FromSeconds(10));
     private readonly IdleReminder reminder = new(TimeSpan.FromHours(2));
+    private readonly GameGuess guess = new();
     private readonly DateTime startedUtc = DateTime.UtcNow;
     private readonly long startedTick = Environment.TickCount64;
 
@@ -494,13 +495,19 @@ public partial class App : Application
             bool ask = s.AskOnGameStart && !s.AutoMode;
             if ((gaming || s.AutoMode || ask) && watcher is { } w)
             {
-                var (found, alive) = await Task.Run(() =>
+                // Copies for the worker: what has been decided about already, one way or the other.
+                var (roots, mine, decided) = (vm.GameRoots, s.MyGames.ToList(), s.NotGames.Concat(s.GameGuesses).ToList());
+                var apps = Switcher.Entries(s).SelectMany(e => e.ProcessNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var (found, alive, unknown) = await Task.Run(() =>
                 {
                     var snapshot = ProcessSnapshot.Take();
                     var pids = w.Scan(snapshot);
                     return (snapshot.Where(p => pids.Contains(p.Pid)).Select(p => (p.Pid, p.Name, Path: ProcessQuery.GetImagePath(p.Pid))).ToList(),
-                        snapshot.Select(p => p.Pid).ToHashSet());
+                        snapshot.Select(p => p.Pid).ToHashSet(),
+                        pids.Count == 0 ? LooksLikeGame(roots, mine, decided, apps) : null);
                 });
+                // "Was X a game?", asked on Home later. Nothing is switched for it and nothing appears now.
+                if (guess.Saw(unknown, Now) is { } looked) vm.OfferGame(looked);
                 var games = found.ToDictionary(g => g.Pid, g => g.Name);
                 vm.CurrentGamePids = games.Keys.ToList();
                 LogGames(games);
@@ -530,6 +537,19 @@ public partial class App : Application
         {
             ticking = false;
         }
+    }
+
+    /// <summary>
+    /// The program in front, if it looks like a game nobody has named: it fills its screen, nothing has been decided
+    /// about it, and it holds real graphics memory (read last, and only for a program that got that far).
+    /// </summary>
+    private static string? LooksLikeGame(IReadOnlyList<string> roots, IReadOnlyList<string> myGames, IReadOnlyList<string> decided, IReadOnlySet<string> apps)
+    {
+        var (front, pid) = AppWindows.InFront();
+        if (pid == 0 || pid == Environment.ProcessId || !AppWindows.FillsScreen(front)) return null;
+        if (ProcessQuery.GetImagePath(pid) is not { } exe) return null;
+        if (!GameGuess.CouldBeUnknownGame(exe, roots, myGames, decided, apps, Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return null;
+        return GpuMemory.ByProcess().GetValueOrDefault(pid) >= GameGuess.MinGpuBytes ? exe : null;
     }
 
     private int watcherBuild;
@@ -696,9 +716,10 @@ public partial class App : Application
         ThemeManager.Apply(theme == "light" ? ThemeChoice.Light : ThemeChoice.Dark, highContrast: theme == "contrast");
         var demoVm = new MainViewModel(new JsonStore(Path.GetTempPath()), new Settings(), demo: true);
         // --demo coding | gaming | asked (gaming mode, with one app left open because it asked a question)
+        //        | guess (vibe coding mode, with "Was X a game?" waiting on Home)
         demoVm.LoadDemo(demoMode is "gaming" or "asked" ? Mode.Gaming : Mode.Coding,
             icons is null ? null : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(icons)),
-            asked: demoMode == "asked");
+            asked: demoMode == "asked", guess: demoMode == "guess");
         // --page quit: the dialog Quit shows in gaming mode
         Window w = page == "quit" ? new QuitDialog(["Claude", "Wallpaper Engine", "PowerToys"]) : new MainWindow(demoVm);
         w.WindowStartupLocation = WindowStartupLocation.Manual;

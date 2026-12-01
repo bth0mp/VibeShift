@@ -129,6 +129,16 @@
                             AutomationProperties.Name="{Binding PlayingText, StringFormat='{}{0}: not a game'}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{Binding PlayingText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
+                <!-- While vibe coding: a full-screen program Auto mode didn't know, noticed earlier. One question, asked once -->
+                <DockPanel Margin="2,0,2,10" Visibility="{Binding HasGameGuess, Converter={StaticResource Visible}}">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="No" Command="{Binding GuessIsNotGameCommand}" Margin="12,0,0,0"
+                            ToolTip="VibeShift won't ask about it again"
+                            AutomationProperties.Name="{Binding GameGuessName, StringFormat='{}{0} is not a game'}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="Yes, add it" Command="{Binding GuessIsGameCommand}"
+                            ToolTip="Adds it to My games, so Auto mode switches when it starts"
+                            AutomationProperties.Name="{Binding GameGuessName, StringFormat='{}{0} is a game: add it to My games'}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding GameGuessText}" ToolTip="{Binding GameGuessTip}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
                 <!-- While gaming: apps that answered the close request with a question, and so were left open -->
                 <TextBlock Style="{StaticResource Hint}" Text="{Binding LeftOpenText}" TextWrapping="Wrap" Margin="2,0,2,10"
                            Visibility="{Binding HasLeftOpen, Converter={StaticResource Visible}}" />
