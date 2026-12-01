@@ -83,6 +83,22 @@ try {
     Stop-Copy $vs
     Remove-Item $session, $log -ErrorAction SilentlyContinue
 
+    'Starting up after an update'
+    # Home's "What's new" link is in the window; what can be seen from here is that the newer copy noticed, wrote its
+    # own version down, and has nothing to say the next time.
+    $version = ((Get-Item $exe).VersionInfo.ProductVersion -split '\+')[0]
+    Write-Settings @{ LastRunVersion = '1.0.0' }
+    $vs = Start-Copy
+    $written = { (Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).LastRunVersion }
+    Check 'a copy newer than the last one that ran here says so, and writes its own version down' ((Wait-Until 10 { Logged "Updated from 1.0.0 to $version" }) -and (& $written) -eq $version)
+    Stop-Copy $vs
+    Remove-Item $log -ErrorAction SilentlyContinue
+    $vs = Start-Copy
+    Check '...and started again, it has nothing new to say' ((Logged 'started') -and -not (Logged 'Updated from'))
+    Show-Log
+    Stop-Copy $vs
+    Remove-Item $session, $log -ErrorAction SilentlyContinue
+
     'Switching to gaming mode'
     $gameApp = 'custom:' + $openMe.ToLowerInvariant()
     Write-Settings @{ CustomApps = @($closeMe, $openMe); GameApps = @($gameApp); CloseGameAppsAfter = $true; ForceCloseSeconds = 3 }

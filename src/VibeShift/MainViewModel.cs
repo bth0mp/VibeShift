@@ -401,6 +401,40 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public bool HasUpdateStatus => UpdateStatus.Length > 0;
 
+    // ----- What's new -----
+
+    private static readonly Version Current = typeof(MainViewModel).Assembly.GetName().Version!;
+
+    /// <summary>After an update: this version's release notes, for Home's link. Gone once clicked, or at the next start.</summary>
+    public string? WhatsNewUrl { get; private set; }
+    public bool HasWhatsNew => WhatsNewUrl is not null && !HasUpdate; // an update still newer than this one comes first
+    public string WhatsNewText => $"What's new in {Current.ToString(3)}";
+
+    /// <summary>Once, at startup: offers the release notes after an update, and writes down which version ran.</summary>
+    public void NoteVersion(bool justUpdated)
+    {
+        string now = Current.ToString(3);
+        // Settings that couldn't be read are defaults: nothing to compare with, and not to be saved over the real ones.
+        if (demo || store.SettingsUnread || Settings.LastRunVersion == now) return;
+        WhatsNewUrl = Updater.WhatsNewUrl(Settings.LastRunVersion, Current, justUpdated);
+        if (WhatsNewUrl is not null) Log.Write($"Updated from {Settings.LastRunVersion ?? "an earlier version"} to {now}: Home offers what's new");
+        Settings.LastRunVersion = now;
+        try
+        {
+            store.SaveSettings(Settings);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Log.Write("Couldn't write the version down: " + e.Message); // it goes out with the next save
+        }
+    }
+
+    public void DismissWhatsNew()
+    {
+        WhatsNewUrl = null;
+        Raise(nameof(HasWhatsNew));
+    }
+
     /// <summary>Off by default: nothing leaves the PC unless the user asks.</summary>
     public bool CheckForUpdates
     {
@@ -427,6 +461,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             AvailableUpdate = latest is not null && Updater.IsNewer(latest, typeof(MainViewModel).Assembly.GetName().Version!) ? latest : null;
             Raise(nameof(AvailableUpdate));
             Raise(nameof(HasUpdate));
+            Raise(nameof(HasWhatsNew));
             if (AvailableUpdate is { } r) UpdateStatus = $"VibeShift {r.Version.ToString(3)} is out.";
             else if (!quiet) UpdateStatus = "You have the latest version.";
         }
@@ -1268,6 +1303,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             Settings.GameGuesses.Add(@"D:\Games\Hades\Hades.exe");
             RaiseGameGuess();
+            WhatsNewUrl = "https://github.com/bth0mp/VibeShift/releases"; // the link after an update, in the same picture
         }
         // Read on a worker thread, as a refresh does, so a render shows what the running app would.
         if (iconNames is not null) icons = Task.Run(() => iconNames.ToDictionary(kv => kv.Key, kv => AppIcons.For(kv.Value))).Result;

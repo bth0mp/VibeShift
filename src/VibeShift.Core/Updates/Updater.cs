@@ -46,6 +46,17 @@ public static class Updater
     private static Version Plain(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build));
 
     /// <summary>
+    /// The release notes to point to after an update, or null. This copy is newer than the one that last ran here; or
+    /// that one never wrote its version down (1.10.1 and earlier) and the in-app update has only just swapped this
+    /// copy in. A first install has nothing new to hear about.
+    /// </summary>
+    public static string? WhatsNewUrl(string? lastRun, Version current, bool justUpdated)
+    {
+        bool newer = lastRun is null ? justUpdated : Version.TryParse(lastRun, out var last) && Plain(current) > Plain(last);
+        return newer ? $"https://github.com/bth0mp/VibeShift/releases/tag/v{Plain(current)}" : null;
+    }
+
+    /// <summary>
     /// Downloads the new exe next to the running one, checks its SHA-256 and swaps it in. The old exe stays as
     /// .old until the next start (a running exe can't be deleted). A bad download changes nothing.
     /// </summary>

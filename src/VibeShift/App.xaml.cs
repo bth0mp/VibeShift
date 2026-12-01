@@ -120,7 +120,9 @@ public partial class App : Application
         var store = JsonStore.Default;
         Log.Init(store.Dir);
         Log.Write($"VibeShift {MainViewModel.Build} started"); // which build wrote what follows
-        if (Environment.ProcessPath is { } exe) Updater.CleanUp(exe); // the exe an update replaced
+        // The exe an update replaced is still there the first time the new one starts: seen before it is cleared away.
+        bool justUpdated = Environment.ProcessPath is { } replaced && File.Exists(replaced + ".old");
+        if (Environment.ProcessPath is { } exe) Updater.CleanUp(exe);
         DispatcherUnhandledException += (_, ev) =>
         {
             Log.Write("Unhandled: " + ev.Exception);
@@ -135,6 +137,7 @@ public partial class App : Application
 
         // A leftover session.json means we crashed or rebooted mid-game: the view model opens in Gaming mode.
         vm = new MainViewModel(store, settings);
+        vm.NoteVersion(justUpdated);
         // Mid-game crash, update or reboot: keep switching back by itself once the game is gone.
         if (vm.HasSession)
         {

@@ -53,6 +53,10 @@
                 <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding UpdateText}" Command="{Binding UpdateCommand}"
                         VerticalAlignment="Center" IsEnabled="{Binding CanCheckUpdates}" Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}"
                         ToolTip="Downloads the new version from GitHub and restarts VibeShift" />
+                <!-- After an update, until it is clicked or VibeShift restarts -->
+                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding WhatsNewText}" Click="WhatsNew_Click"
+                        VerticalAlignment="Center" Visibility="{Binding HasWhatsNew, Converter={StaticResource Visible}}"
+                        ToolTip="Opens this version's release notes on GitHub, in your browser" />
                 <Ellipse Width="9" Height="9" Margin="0,2,10,0" VerticalAlignment="Center">
                     <Ellipse.Style>
                         <Style TargetType="Ellipse">

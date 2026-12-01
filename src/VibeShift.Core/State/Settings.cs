@@ -37,6 +37,9 @@ public sealed class Settings
     /// a first-time user takes the app for closed, and Auto mode later closes their apps "by itself".
     /// </summary>
     public bool ToldAboutTray { get; set; }
+
+    /// <summary>The version that last ran here ("1.11.0"), so the one after it can point to what is new. Null until then.</summary>
+    public string? LastRunVersion { get; set; }
     public bool StartWithWindows { get; set; }
     public bool ExtraBoost { get; set; }
     public int ForceCloseSeconds { get; set; } = 5;

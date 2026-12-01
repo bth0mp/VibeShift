@@ -35,6 +35,7 @@ public sealed class StateTests : IDisposable
         Assert.Equal(0, Store().LoadSession()!.KilledGpuBytes);
         Assert.Empty(Store().LoadSettings().GamesPlayed);
         Assert.False(Store().LoadSettings().ToldAboutTray); // said once, the first time the window is closed
+        Assert.Null(Store().LoadSettings().LastRunVersion); // nothing written down yet: not the same as "an older version"
         Assert.Empty(Store().LoadSession()!.OpenedForGame);
 
         File.WriteAllText(Path.Combine(dir, "settings.json"), "{\"KeepAppsThatAsk\": false}");
@@ -124,8 +125,10 @@ public sealed class StateTests : IDisposable
         Settings loaded;
         using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None)) loaded = store.LoadSettings();
         Assert.Equal(5, loaded.ForceCloseSeconds); // defaults: the real file was locked
+        Assert.True(store.SettingsUnread); // a save nobody asked for (the version, written down at startup) holds off
 
         store.SaveSettings(loaded);
+        Assert.False(store.SettingsUnread);
         Assert.Contains("30", File.ReadAllText(path + ".unread"));
         store.SaveSettings(loaded); // later saves leave the kept copy alone
         Assert.Contains("30", File.ReadAllText(path + ".unread"));

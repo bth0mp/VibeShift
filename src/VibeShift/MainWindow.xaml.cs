@@ -77,6 +77,13 @@ public partial class MainWindow : Window
     private void OpenLogFolder_Click(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(VibeShift.Core.Switching.ReopenTarget.Explorer, $"\"{vm.DataFolder}\"") { UseShellExecute = false })?.Dispose();
 
+    private void WhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (vm.WhatsNewUrl is not { } url) return;
+        vm.DismissWhatsNew(); // first: asked for once, even if no browser opens
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+    }
+
     private void Link_RequestNavigate(object sender, RequestNavigateEventArgs e)
     {
         Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();

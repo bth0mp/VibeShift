@@ -38,6 +38,15 @@ public sealed class JsonStore(string dir)
 
     public void SaveSettings(Settings s) => Save(SettingsPath, s);
 
+    /// <summary>
+    /// True when settings.json is there but couldn't be read (locked), so defaults are in use. A save would put those
+    /// in its place: fine when the user changes a setting, not for a save nobody asked for.
+    /// </summary>
+    public bool SettingsUnread
+    {
+        get { lock (unread) return unread.Contains(SettingsPath); }
+    }
+
     public SessionState? LoadSession()
     {
         // Longer than for the other files: a session.json that can't be read starts VibeShift in vibe coding mode, and

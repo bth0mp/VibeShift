@@ -54,6 +54,19 @@ public sealed class UpdateTests : IDisposable
     public void Only_newer_versions_are_offered(string latest, string current, bool newer) =>
         Assert.Equal(newer, Updater.IsNewer(new Release(Version.Parse(latest), "", "", ""), Version.Parse(current)));
 
+    // After an update Home points to that version's release notes, once. "Just updated" is the exe the in-app update
+    // leaves behind until the next start: the only sign there is when the copy before this one never wrote its
+    // version down (1.10.1 and earlier).
+    [Theory]
+    [InlineData("1.10.1", false, "https://github.com/bth0mp/VibeShift/releases/tag/v1.11.0")] // the copy before was older
+    [InlineData("1.11.0", true, null)] // the same version, started again
+    [InlineData("1.12.0", false, null)] // an older copy put back by hand
+    [InlineData(null, true, "https://github.com/bth0mp/VibeShift/releases/tag/v1.11.0")] // updated by a copy that wrote nothing down
+    [InlineData(null, false, null)] // a first install, or one nobody can tell from it
+    [InlineData("not a version", true, null)] // hand-edited
+    public void After_an_update_the_release_notes_are_offered(string? lastRun, bool justUpdated, string? expected) =>
+        Assert.Equal(expected, Updater.WhatsNewUrl(lastRun, Version.Parse("1.11.0.0"), justUpdated));
+
     [Fact]
     public async Task Install_swaps_in_the_verified_exe_and_keeps_the_old_one()
     {
