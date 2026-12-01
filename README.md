@@ -173,6 +173,13 @@ If that second prompt is cancelled, or times out because you weren't at the PC w
   - **Settings → About → Copy details for a bug report** puts the version, your Windows version, which automatic settings are on and the log since VibeShift last started on the clipboard, with your user folder's name taken out. It is sent nowhere: you paste it yourself.
   - `vibeshift.log`: a short log of switches and the games VibeShift saw start and close, handy if you open an issue. When an app is left open because it asked a question, the log notes what kind of window it was showing, never the window's title. **Settings → About → Open log folder** takes you there.
 
+## Accessibility
+
+- The window works from the keyboard, and the control that has the keyboard is outlined.
+- With a screen reader, a switch is spoken as it goes ("Closing 3 apps...") and when it ends ("Gaming mode. Freed 3.2 GB."), along with any app that was left open or couldn't be reopened.
+- VibeShift follows Windows' light, dark and high-contrast settings.
+- This has been checked with Windows' own automation tools, not yet with Narrator, NVDA or JAWS themselves. If something reads wrong, please open an issue.
+
 ## Build from source
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
