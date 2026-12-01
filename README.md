@@ -34,7 +34,7 @@ The first time you run it, Windows may show **"Windows protected your PC"**. Cli
 **Back to vibe coding**
 
 - Reopens the apps VibeShift closed, in the order it closed them, plus your **vibe apps**: anything with its **Vibe** switch on, on the Apps page (Claude and ChatGPT, say) opens every time you come back, even if it wasn't open before. Apps that are already running are skipped.
-- **Switch back when my game closes** (on by default) does this for you about 10 seconds after your game exits, even if you clicked Start gaming yourself. A Windows notification tells you what you played, for how long, and what opened.
+- **Switch back when my game closes** (on by default) does this for you about 10 seconds after your game exits, even if you clicked Start gaming yourself. A Windows notification tells you how long you were in gaming mode, what you played, and what opened.
 - Microsoft Store apps (like Claude and ChatGPT) reopen through Windows, the same way the Start menu opens them.
 - If VibeShift crashes or your PC restarts in the middle of a game, it opens in gaming mode next time, so **Back to vibe coding** still knows what to reopen.
 - Shut down or signed out while in gaming mode? With **Switch back when my game closes** on, VibeShift switches back by itself a few seconds after it next starts, since that game is certainly closed. (It leaves this to you if Extra boost paused services, because restarting those needs an admin prompt.)
@@ -42,7 +42,7 @@ The first time you run it, Windows may show **"Windows protected your PC"**. Cli
 
 **Play button**
 
-- **▶ Play Deadlock** (or whichever game you played last) sits under Start gaming: one click closes your apps for gaming, opens your game-time apps, then launches the game through Steam or Epic. Pick a different game under **Settings → Play button**; your own games from **My games** are listed too. For a one-off, the tray icon's menu has **Play another game** with the ones you played most recently.
+- **▶ Play Deadlock** (or whichever game you played last) sits under Start gaming: one click closes your apps for gaming, opens your game-time apps, then launches the game through Steam or Epic. Pick a different game under **Settings → Play button**; your own games from **My games** are listed too. For a one-off, the tray icon's menu has **Play another game** with your other games, the most recently played first.
 - With **Switch back when my game closes** on, that's the whole loop: one click to play, and your AI apps are back when you quit.
 
 **Game-time apps**
@@ -153,6 +153,7 @@ VibeShift asks an app to close the way its X button does, then waits (5 seconds 
 **Your clicks always win:**
 - Switch back to vibe coding by hand while a game is still running, and Auto mode leaves that game alone. Home says so (**Deadlock is running. Auto mode is leaving it alone until it closes.**), so open apps next to a running game don't look like a fault.
 - Start gaming by hand, and whether VibeShift switches you back is up to **Switch back when my game closes** (on by default), not Auto mode.
+- **Pause for 1 hour** (in the tray's **When a game starts** menu, and under the same setting in Settings) is for an evening when your apps should stay open whatever you start: nothing switches and nothing asks, Home says until when, and it comes back on by itself. **Resume** ends it early.
 
 Automatic switches never open the VibeShift window or pop anything up over your game. The 10-second notice and the Ask me question are ordinary Windows notifications, and Windows holds those back while a game runs full screen (Auto mode's switch then just happens; Ask me's question waits in the notification centre). An app that answers the switch with a question of its own (**Save changes?**) shows it in its own window, behind your game. If that window does come to the front, VibeShift puts your game back in front.
 
