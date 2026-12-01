@@ -6,7 +6,10 @@ body:
     id: what
     attributes:
       label: What happened?
-      description: What you did, what you expected, and what VibeShift did instead.
+      description: >
+        What you did, what you expected, and what VibeShift did instead.
+        Tip: Settings, About, "Copy details for a bug report" copies the version, your Windows version, the settings
+        below and the log in one go: paste it under Log.
     validations:
       required: true
   - type: input

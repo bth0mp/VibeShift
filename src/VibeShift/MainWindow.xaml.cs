@@ -77,6 +77,20 @@ public partial class MainWindow : Window
     private void OpenLogFolder_Click(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(VibeShift.Core.Switching.ReopenTarget.Explorer, $"\"{vm.DataFolder}\"") { UseShellExecute = false })?.Dispose();
 
+    private void CopyReport_Click(object sender, RoutedEventArgs e)
+    {
+        bool ok = true;
+        try
+        {
+            System.Windows.Clipboard.SetText(vm.BugReportText());
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            ok = false; // another program has the clipboard open
+        }
+        vm.ReportCopied(ok);
+    }
+
     private void WhatsNew_Click(object sender, RoutedEventArgs e)
     {
         if (vm.WhatsNewUrl is not { } url) return;

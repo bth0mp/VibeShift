@@ -170,6 +170,7 @@ If that second prompt is cancelled, or times out because you weren't at the PC w
   - `settings.json`: your choices, how to start each app VibeShift has seen running (so it can open it for you), when it last saw each of your games running (so the Play button knows which you played last), and any program it is waiting to ask you about (**Was X a game?**).
   - `session.json`: what to reopen. It only exists while you're in gaming mode.
   - `stats.json`: when your last 90 days of gaming sessions started and ended, and the RAM each one freed.
+  - **Settings → About → Copy details for a bug report** puts the version, your Windows version, which automatic settings are on and the log since VibeShift last started on the clipboard, with your user folder's name taken out. It is sent nowhere: you paste it yourself.
   - `vibeshift.log`: a short log of switches and the games VibeShift saw start and close, handy if you open an issue. When an app is left open because it asked a question, the log notes what kind of window it was showing, never the window's title. **Settings → About → Open log folder** takes you there.
 
 ## Build from source

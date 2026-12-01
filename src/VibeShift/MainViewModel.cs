@@ -405,6 +405,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public bool HasUpdateStatus => UpdateStatus.Length > 0;
 
+    // ----- Bug report -----
+
+    /// <summary>The About link's own text: what it does, then how it went.</summary>
+    public string CopyReportText { get; private set; } = "Copy details for a bug report";
+
+    /// <summary>What the bug report form asks for (build, Windows, mode, settings, the log since the last start), to paste.</summary>
+    public string BugReportText()
+    {
+        string[] log = [];
+        try
+        {
+            // Shared: the log may be written at this very moment.
+            using var file = new FileStream(Path.Combine(store.Dir, "vibeshift.log"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file);
+            log = reader.ReadToEnd().Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // no log yet, or it can't be read just now: the rest is still worth having
+        }
+        return BugReport.Text(Build, $"Windows {Environment.OSVersion.Version}, {(Environment.Is64BitOperatingSystem ? "64" : "32")}-bit",
+            Mode, Settings, log, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    }
+
+    public void ReportCopied(bool ok)
+    {
+        CopyReportText = ok ? "Copied. Paste it into your report" : "The clipboard is busy. Try again";
+        Raise(nameof(CopyReportText));
+    }
+
     // ----- What's new -----
 
     private static readonly Version Current = typeof(MainViewModel).Assembly.GetName().Version!;
