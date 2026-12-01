@@ -30,6 +30,25 @@ public class BugReportTests
         Assert.Contains("On: Ask me (when a game starts)", Report(new Settings { AskOnGameStart = true, ReturnWhenGameCloses = false }));
     }
 
+    [Fact] // "VibeShift closed X and shouldn't have" (or didn't and should have) starts with which rows were on
+    public void It_says_which_apps_are_set_to_close_and_which_to_open_for_gaming()
+    {
+        var s = new Settings();
+        foreach (var e in VibeShift.Core.Catalog.AppCatalog.BuiltIn) s.Toggles[e.Id] = e.Id is "claude-desktop" or "cursor";
+        s.CustomApps.Add(@"C:\Tools\Thing\thing.exe");
+        s.GameApps.Add(@"custom:c:\tools\thing\thing.exe");
+        var report = Report(s);
+        Assert.Contains("Closes for gaming: Claude, Cursor", report);
+        Assert.Contains("Opens for gaming: thing", report);
+
+        foreach (var e in VibeShift.Core.Catalog.AppCatalog.BuiltIn) s.Toggles[e.Id] = false;
+        s.GameApps.Clear();
+        s.CustomApps.Clear();
+        report = Report(s);
+        Assert.Contains("Closes for gaming: nothing", report);
+        Assert.DoesNotContain(report, l => l.StartsWith("Opens for gaming", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void The_log_is_given_from_the_last_start_on()
     {

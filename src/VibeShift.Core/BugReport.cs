@@ -6,7 +6,8 @@ namespace VibeShift.Core;
 
 /// <summary>
 /// What the bug report form on GitHub asks for, as one piece of text to paste: the build, the Windows version, the
-/// mode, which automatic settings are on, and the log since VibeShift last started. Nothing is sent anywhere: it
+/// mode, which automatic settings are on, which apps are set to close and to open for gaming, and the log since
+/// VibeShift last started. Nothing is sent anywhere: it
 /// goes to the clipboard when the user asks.
 /// </summary>
 public static class BugReport
@@ -52,8 +53,14 @@ public static class BugReport
         {
             $"VibeShift {build}", windows, mode == Mode.Gaming ? "In gaming mode" : "In vibe coding mode",
             "On: " + (on.Count > 0 ? string.Join(", ", on) : "none of the automatic settings"),
-            "Log, since VibeShift last started:",
         };
+        // Which rows were on: "it closed X and shouldn't have" (or the other way round) starts here. Names only.
+        var entries = Switching.Switcher.Entries(s);
+        var closes = entries.Where(e => s.IsOn(e) && !s.GameApps.Contains(e.Id)).Select(e => e.Name).ToList();
+        var opens = entries.Where(e => s.GameApps.Contains(e.Id)).Select(e => e.Name).ToList();
+        lines.Add("Closes for gaming: " + (closes.Count > 0 ? string.Join(", ", closes) : "nothing"));
+        if (opens.Count > 0) lines.Add("Opens for gaming: " + string.Join(", ", opens));
+        lines.Add("Log, since VibeShift last started:");
         if (cut) lines.Add("(earlier lines left out)");
         // What may follow a folder's name where a path ends: a slash, or whatever a log line puts after a path.
         const string end = @"(?=[\\/\]\)""',;:\s]|\.(?:\s|$)|$)"; // a full stop too, when it ends a sentence and not a file name
