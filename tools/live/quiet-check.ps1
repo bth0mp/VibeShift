@@ -36,6 +36,16 @@ $nothing = 'public static class Quiet { public static void Main() { System.Threa
 Add-Type -OutputAssembly $closeMe -OutputType WindowsApplication -TypeDefinition $nothing
 Add-Type -OutputAssembly $openMe -OutputType WindowsApplication -TypeDefinition $nothing
 
+# Can a program be started through Explorer here? VibeShift opens apps that way whenever it runs elevated or inside a
+# job (a terminal's, an AI app's, a CI runner's), so that what it opens isn't tied to them. With no desktop shell (a
+# build machine) Explorer starts nothing, and the checks that open or reopen a program can't pass: they are left out,
+# and said to be. Everything else (closing, switching, Auto mode's decisions) is checked all the same.
+Start-Process (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList "`"$openMe`""
+$canOpen = Wait-Until 12 { (Mine 'QuietGameApp').Count -gt 0 }
+Start-Sleep 1
+Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
+if (-not $canOpen) { 'note  Explorer starts no program here (no desktop shell?): the checks that open or reopen one are left out' }
+
 $ids = [regex]::Matches((Get-Content (Join-Path $repo 'src\VibeShift.Core\Catalog\Catalog.cs') -Raw), 'new\("([a-z0-9-]+)",') | ForEach-Object { $_.Groups[1].Value }
 if ($ids.Count -eq 0) { throw 'No catalog rows found to switch off' }
 function Write-Settings($extra = @{}) {
@@ -129,12 +139,16 @@ try {
     Check '...closing the app that is switched on' ($app.WaitForExit(5000))
     # VibeShift logs the game app once it has seen it running itself (it looks every half second), then saves the
     # session: wait for each rather than look the instant the process appears.
-    Check '...opening the game app' ((Wait-Until 15 { (Mine 'QuietGameApp').Count -eq 1 }) -and (Wait-Until 15 { Logged 'Game apps: opened [QuietGameApp]' }))
     $read = { try { Get-Content $session -Raw | ConvertFrom-Json } catch { $null } }
-    $wrote = Wait-Until 5 { @((& $read).OpenedForGame).Count -eq 1 }
-    $s = & $read
     # (The closed app's graphics memory is written too, but a stand-in holds none, so there is nothing to check it against.)
-    Check '...and writing down that it opened it, and the RAM the closed app held' ($wrote -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0)
+    if ($canOpen) {
+        Check '...opening the game app' ((Wait-Until 15 { (Mine 'QuietGameApp').Count -eq 1 }) -and (Wait-Until 15 { Logged 'Game apps: opened [QuietGameApp]' }))
+        $wrote = Wait-Until 5 { @((& $read).OpenedForGame).Count -eq 1 }
+        $s = & $read
+        Check '...and writing down that it opened it, and the RAM the closed app held' ($wrote -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0)
+    } else {
+        Check '...and writing down the RAM the closed app held' (Wait-Until 15 { (& $read).KilledBytes -gt 0 })
+    }
     Show-Log
 
     'Switching back'
@@ -142,11 +156,15 @@ try {
     Wait-Until 8 { Logged 'Game running:' } | Out-Null
     $gameOn = Logged 'Game running:'
     & $exe --coding
-    Check 'the command switches back, reopening the app it closed' ((Wait-Until 40 { Logged 'Vibe coding mode: opened 1 of 1' }) -and (Wait-Until 15 { (Mine 'QuietCloser').Count -eq 1 }) -and (Wait-Until 5 { -not (Test-Path $session) }))
-    if ($gameOn) {
-        Check '...leaving the game app open, because a game is still running' ((Logged 'Game apps: left open, a game is still running') -and (Mine 'QuietGameApp').Count -eq 1)
+    if (-not $canOpen) {
+        Check 'the command switches back' ((Wait-Until 60 { Logged 'Vibe coding mode: opened' }) -and (Wait-Until 5 { -not (Test-Path $session) }))
     } else {
-        Check '...closing the game app it had opened' ((Logged 'Game apps: closed [QuietGameApp]') -and (Wait-Until 10 { (Mine 'QuietGameApp').Count -eq 0 }))
+        Check 'the command switches back, reopening the app it closed' ((Wait-Until 40 { Logged 'Vibe coding mode: opened 1 of 1' }) -and (Wait-Until 15 { (Mine 'QuietCloser').Count -eq 1 }) -and (Wait-Until 5 { -not (Test-Path $session) }))
+        if ($gameOn) {
+            Check '...leaving the game app open, because a game is still running' ((Logged 'Game apps: left open, a game is still running') -and (Mine 'QuietGameApp').Count -eq 1)
+        } else {
+            Check '...closing the game app it had opened' ((Logged 'Game apps: closed [QuietGameApp]') -and (Wait-Until 10 { (Mine 'QuietGameApp').Count -eq 0 }))
+        }
     }
     Check '...and its notification goes to the log, not the screen' (Wait-Until 5 { Logged 'Notification not shown (VIBESHIFT_QUIET): Back to vibe coding' })
     Show-Log
@@ -168,7 +186,7 @@ try {
     $known = @((Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).LaunchTargets.PSObject.Properties | ForEach-Object { $_.Value.ExePath } | Where-Object { $_ })
     $closed = @($known | Where-Object { $path = $_; -not (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $path }) })
     if ($closed.Count -gt 0) { "  note  --open-all was not sent: an app of yours has just closed ($($closed -join ', ')), and it would have been reopened" }
-    else {
+    elseif ($canOpen) {
         & $exe --open-all
         Check '--open-all opens the app that is closed, and switches no mode' ((Wait-Until 20 { Logged 'Vibe page: opened [QuietCloser]' }) -and (Wait-Until 10 { (Mine 'QuietCloser').Count -eq 1 }) -and -not (Test-Path $session))
     }
@@ -242,7 +260,11 @@ try {
         Check 'a game starting is announced, with 10 seconds to say no' (Wait-Until 20 { Logged 'Auto mode: QuietGameApp started, gaming mode in 10 seconds' })
         Check '...then VibeShift switches by itself and closes the app' ((Wait-Until 40 { Logged 'Gaming mode (auto)' }) -and $app.WaitForExit(8000))
         Stop-Process -Id $game.Id -Force
-        Check '...and switches back once the game has closed, reopening the app' ((Wait-Until 45 { Logged 'Vibe coding mode: opened 1 of 1' }) -and (Wait-Until 15 { (Mine 'QuietCloser').Count -eq 1 }) -and (Wait-Until 5 { -not (Test-Path $session) }))
+        if ($canOpen) {
+            Check '...and switches back once the game has closed, reopening the app' ((Wait-Until 45 { Logged 'Vibe coding mode: opened 1 of 1' }) -and (Wait-Until 15 { (Mine 'QuietCloser').Count -eq 1 }) -and (Wait-Until 5 { -not (Test-Path $session) }))
+        } else {
+            Check '...and switches back once the game has closed' ((Wait-Until 60 { Logged 'Vibe coding mode: opened' }) -and (Wait-Until 5 { -not (Test-Path $session) }))
+        }
         Check '...with both notifications in the log, not on screen' ((Logged 'Notification not shown (VIBESHIFT_QUIET): Gaming mode in 10 seconds') -and (Wait-Until 5 { Logged 'Notification not shown (VIBESHIFT_QUIET): Back to vibe coding' }))
     }
 }
