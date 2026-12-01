@@ -42,7 +42,7 @@ jobs:
         id: quiet
         shell: powershell
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: ./tools/live/quiet-check.ps1
       # While it is on trial a failure doesn't fail the build, but it must not pass unnoticed either.
       - name: Say so if the quiet checks failed

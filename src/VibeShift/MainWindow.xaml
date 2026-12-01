@@ -537,6 +537,11 @@
                                     ToolTip="Copies what a bug report needs: this version, your Windows version, which automatic settings are on, and the log since VibeShift last started (the apps it closed and opened, the games it saw). Your user folder's name is left out. Nothing is sent anywhere: you paste it yourself." />
                             <TextBlock Style="{StaticResource Hint}" Text="Found a bug?" VerticalAlignment="Center" />
                         </DockPanel>
+                        <!-- What changed in each version, any time: Home's "What's new" link is only there right after an update -->
+                        <TextBlock FontSize="12" Margin="0,3,0,0">
+                            <Hyperlink NavigateUri="https://github.com/bth0mp/VibeShift/releases" RequestNavigate="Link_RequestNavigate"
+                                       Foreground="{DynamicResource HighlightBrush}">Release notes</Hyperlink>
+                        </TextBlock>
                         <DockPanel Margin="0,8,0,0" Visibility="{Binding HasUpdateStatus, Converter={StaticResource Visible}}">
                             <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding UpdateText}" Command="{Binding UpdateCommand}"
                                     VerticalAlignment="Center" IsEnabled="{Binding CanCheckUpdates}" Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" />

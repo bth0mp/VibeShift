@@ -242,6 +242,25 @@ try {
     Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
     Remove-Item $session, $log -ErrorAction SilentlyContinue
 
+    'Ask me'
+    # "When a game starts: Ask me". The question is a notification (in the log here); nothing switches or closes
+    # until it is clicked, and it is asked once.
+    if (Test-RealGame) { '  note  a game is running, so Ask me was not exercised: it would have asked about that game' }
+    else {
+        Write-Settings @{ CustomApps = @($closeMe); MyGames = @($openMe); AskOnGameStart = $true; ForceCloseSeconds = 3 }
+        $vs = Start-Copy
+        $app = Start-Process $closeMe -PassThru; $null = $app.Handle
+        $game = Start-Process $openMe -PassThru; $null = $game.Handle
+        Check 'Ask me: a game starting is asked about, in a notification' ((Wait-Until 30 { Logged 'Ask me: QuietGameApp started' }) -and (Wait-Until 5 { Logged 'Notification not shown (VIBESHIFT_QUIET): QuietGameApp started: Click here to switch to gaming mode' }))
+        Start-Sleep 15
+        Check '...once, and nothing switches or closes by itself' (@(Select-String -Path $log -SimpleMatch 'Ask me:').Count -eq 1 -and -not (Test-Path $session) -and -not $app.HasExited)
+        Stop-Process -Id $game.Id -Force
+        Show-Log
+        Stop-Copy $vs
+        Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
+        Remove-Item $session, $log -ErrorAction SilentlyContinue
+    }
+
     'Auto mode leaves alone a game you switched back from'
     if (Test-RealGame) { '  note  a game is running, so this was not exercised: Auto mode would have reacted to that game' }
     else {
