@@ -39,6 +39,15 @@ public sealed class GameGuess
             && !appNames.Contains(name) && !GameRules.IsGameLauncher(name) && !Hosts.Any(host => host.IsMatch(name));
     }
 
+    /// <summary>
+    /// The program in front, if it looks like a game nobody has named: it is not VibeShift, it fills its screen,
+    /// nothing has been decided about it (<paramref name="unknown"/>, i.e. <see cref="CouldBeUnknownGame"/>), and it
+    /// holds real graphics memory. Asked in that order: the memory is read last, and only for a program that got that far.
+    /// </summary>
+    public static string? Candidate(int frontPid, int ownPid, bool fillsScreen, Func<int, string?> imagePath, Func<string, bool> unknown, Func<int, long> gpuBytes) =>
+        frontPid != 0 && frontPid != ownPid && fillsScreen && imagePath(frontPid) is { } exe && unknown(exe) && gpuBytes(frontPid) >= MinGpuBytes
+            ? exe : null;
+
     private static bool Under(string path, string dir) => path.StartsWith(dir.TrimEnd('\\') + @"\", StringComparison.OrdinalIgnoreCase);
 
     private string? inFront;

@@ -555,16 +555,15 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// The program in front, if it looks like a game nobody has named: it fills its screen, nothing has been decided
-    /// about it, and it holds real graphics memory (read last, and only for a program that got that far).
+    /// The program in front, if it looks like a game nobody has named. GameGuess.Candidate decides; this hands it what
+    /// only Windows can say: which program is in front, whether it fills its screen, its path, its graphics memory.
     /// </summary>
     private static string? LooksLikeGame(IReadOnlyList<string> roots, IReadOnlyList<string> myGames, IReadOnlyList<string> decided, IReadOnlySet<string> apps)
     {
         var (front, pid) = AppWindows.InFront();
-        if (pid == 0 || pid == Environment.ProcessId || !AppWindows.FillsScreen(front)) return null;
-        if (ProcessQuery.GetImagePath(pid) is not { } exe) return null;
-        if (!GameGuess.CouldBeUnknownGame(exe, roots, myGames, decided, apps, Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return null;
-        return GpuMemory.ByProcess().GetValueOrDefault(pid) >= GameGuess.MinGpuBytes ? exe : null;
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        return GameGuess.Candidate(pid, Environment.ProcessId, pid != 0 && AppWindows.FillsScreen(front), ProcessQuery.GetImagePath,
+            exe => GameGuess.CouldBeUnknownGame(exe, roots, myGames, decided, apps, windows), p => GpuMemory.ByProcess().GetValueOrDefault(p));
     }
 
     private int watcherBuild;

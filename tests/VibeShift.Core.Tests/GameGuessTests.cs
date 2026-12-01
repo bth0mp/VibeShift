@@ -48,6 +48,38 @@ public class GameGuessTests
     [InlineData(@"D:\Tools\love\love.exe")]
     public void A_program_that_runs_other_programs_is_not_asked_about(string exe) => Assert.False(Unknown(exe));
 
+    // The whole question about the program in front, in one place and in order of cost. The app hands it the three
+    // things only Windows can say (which program, does it fill its screen, how much graphics memory).
+    private static int gpuReads;
+
+    private static string? InFront(int pid = 7, bool fills = true, string? path = Hades, bool unknown = true, long gpuMB = 600) =>
+        GameGuess.Candidate(pid, ownPid: 1, fills, _ => path, _ => unknown, _ => { gpuReads++; return gpuMB << 20; });
+
+    [Fact]
+    public void The_program_in_front_is_a_candidate_when_everything_holds() => Assert.Equal(Hades, InFront());
+
+    [Fact]
+    public void It_is_no_candidate_when_any_one_thing_does_not_hold()
+    {
+        Assert.Null(InFront(pid: 0)); // nothing is in front
+        Assert.Null(InFront(pid: 1)); // VibeShift's own window
+        Assert.Null(InFront(fills: false));
+        Assert.Null(InFront(path: null)); // its path can't be read (it has just started, or anti-cheat holds it)
+        Assert.Null(InFront(unknown: false));
+        Assert.Null(InFront(gpuMB: 499));
+        Assert.Equal(Hades, InFront(gpuMB: 500)); // the line itself counts
+    }
+
+    [Fact] // reading graphics memory is the one costly question: only for a program that got that far
+    public void Graphics_memory_is_read_last_and_only_when_the_rest_holds()
+    {
+        gpuReads = 0;
+        InFront(pid: 0); InFront(pid: 1); InFront(fills: false); InFront(path: null); InFront(unknown: false);
+        Assert.Equal(0, gpuReads);
+        InFront();
+        Assert.Equal(1, gpuReads);
+    }
+
     private const string Celeste = @"D:\Games\Celeste\Celeste.exe";
 
     // Looks every 3 seconds, as the app does, from one second to another. Gives back what was offered on the way.
