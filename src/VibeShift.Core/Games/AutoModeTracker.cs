@@ -4,6 +4,15 @@ public enum Mode { Coding, Gaming }
 
 public enum AutoAction { None, StartSoon, StartGaming, BackToCoding, Ask }
 
+/// <summary>"Pause for 1 hour": whether the pause written down as lasting until a time is still on.</summary>
+public static class AutoPause
+{
+    public static readonly TimeSpan Length = TimeSpan.FromHours(1);
+
+    public static bool Active(DateTime? untilUtc, DateTime nowUtc) =>
+        untilUtc is { } until && nowUtc < until && until - nowUtc <= Length + TimeSpan.FromMinutes(1);
+}
+
 /// <summary>
 /// Decides when VibeShift switches by itself. Auto mode starts gaming when a game starts. Switching back
 /// happens once the games seen during the session have all closed, if Auto mode started it or the user

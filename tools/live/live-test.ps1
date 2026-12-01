@@ -571,6 +571,13 @@ public static class GpuHolder {
     & $open; Click (& $startsWith 'Resume now')
     Check '...and resumes it' (Wait-Until 5 { -not (& $saved).AutoPausedUntilUtc })
     Check '...both in the log' ((Logged 'When a game starts: paused until') -and (Logged 'When a game starts: no longer paused'))
+    # Paused again, then "Automatic" (the choice already ticked) is clicked: turning it on again is the end of a pause.
+    Start-Sleep 1
+    & $open; Click (& $startsWith 'Pause for 1 hour')
+    $paused = Wait-Until 5 { [bool](& $saved).AutoPausedUntilUtc }
+    Start-Sleep 1
+    & $open; Click (& $startsWith 'Automatic')
+    Check '...and choosing Automatic again ends a pause too' ($paused -and (Wait-Until 5 { -not (& $saved).AutoPausedUntilUtc }) -and (& $saved).AutoMode -eq $true)
     Stop-Copy $vs
 
     'Ask me'
@@ -619,6 +626,8 @@ finally {
     Start-Sleep 2 # a Character Map that Explorer is still starting for a copy that has just gone
     Close-Charmap
     Close-StandIns
+    # The other stand-ins by their folder: one of them holds 700 MB of graphics memory in a window nobody can see.
+    Get-Process GpuHolder, FirstGame, OtherGame -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
     if ($failed.Count -gt 0 -and (Test-Path $log)) { ''; 'log of the last test:'; Get-Content $log }
     Start-Sleep 1
     Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue

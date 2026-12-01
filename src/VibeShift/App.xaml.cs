@@ -496,7 +496,7 @@ public partial class App : Application
         try
         {
             if (window.IsVisible) await vm.RefreshAsync();
-            vm.RefreshAutoPause();
+            bool pauseEnded = vm.RefreshAutoPause();
             // Watch for games starting (Auto mode) or, all through gaming mode, for the game closing (Auto mode or
             // "Switch back when my game closes") and for gaming mode outliving it.
             var s = vm.Settings;
@@ -526,7 +526,10 @@ public partial class App : Application
                 vm.NotePlaying(found.Where(g => g.Path is not null).Select(g => g.Path!).ToList());
                 vm.SetPlaying(gaming ? found.Where(g => g.Path is not null).Select(g => (GameRules.DisplayName(g.Path!, vm.GameRoots), g.Path!)).ToList() : []);
                 // Automatic switches never show or activate the window; only the tray tooltip changes.
-                bool paused = vm.IsAutoPaused; // "Pause for 1 hour": nothing starts or asks, and what runs meanwhile is left alone for good
+                // "Pause for 1 hour": nothing starts or asks, and what runs meanwhile is left alone for good. The poll that
+                // finds the pause over still counts: the games running then are the pause's games, also when it ran out
+                // while VibeShift was closed or the PC asleep and nothing was looking.
+                bool paused = vm.IsAutoPaused || pauseEnded;
                 var action = tracker.Update(vm.CurrentGamePids, vm.Mode, Now, autoStart: s.AutoMode || ask, canSwitch: vm.CanVibeAct,
                     alive: alive, askOnly: ask, paused: paused);
                 // Auto mode on, a game running and nothing happening: Home says why, and the log does once.

@@ -99,17 +99,18 @@ try {
     Remove-Item $session, $log -ErrorAction SilentlyContinue
 
     'Coming back says what you played'
-    # A gaming session written by hand: an hour and a half old, with one game already noted in it. A second "game"
-    # (the windowless stand-in, on My games) runs while the copy is in gaming mode, so it has to be seen and added.
+    # A gaming session written by hand: three minutes old (older than this sign-in and the time would be left out,
+    # and a build machine has only just started), with one game already noted in it. A second "game" (the windowless
+    # stand-in, on My games) runs while the copy is in gaming mode, so it has to be seen and added.
     Write-Settings @{ MyGames = @($openMe) }
-    [ordered]@{ StartedUtc = [DateTime]::UtcNow.AddMinutes(-90).ToString('o'); Automatic = $false; Closed = @(); ClosedEntryIds = @(); Played = @('QuietGame') } |
+    [ordered]@{ StartedUtc = [DateTime]::UtcNow.AddMinutes(-3).ToString('o'); Automatic = $false; Closed = @(); ClosedEntryIds = @(); Played = @('QuietGame') } |
         ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
     $vs = Start-Copy
     $game = Start-Process $openMe -PassThru; $null = $game.Handle
     $seen = Wait-Until 20 { Logged 'Game running: QuietGameApp' }
     Start-Sleep 4 # one more look, so the name is with the session
     & $exe --coding
-    Check 'the welcome back says how long it was and names the game noted before' ((Wait-Until 30 { -not (Test-Path $session) }) -and (Wait-Until 10 { LoggedLike 'Back to vibe coding: 1 h 3\d m in gaming mode, playing QuietGame( and [^.]+)*\. Your apps are ready\.' }))
+    Check 'the welcome back says how long it was and names the game noted before' ((Wait-Until 30 { -not (Test-Path $session) }) -and (Wait-Until 10 { LoggedLike 'Back to vibe coding: [3-5] m in gaming mode, playing QuietGame( and [^.]+)*\. Your apps are ready\.' }))
     # (With two real games of yours running as well, the stand-in can be the fourth name, and three are kept.)
     Check '...and the game seen while it ran' ($seen -and (LoggedLike 'in gaming mode, playing [^.]*\bQuietGameApp\b'))
     Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue
@@ -266,12 +267,14 @@ try {
     if (Test-RealGame) { '  note  a game is running, so the pause was not exercised: Auto mode would have reacted to that game' }
     else {
         Write-Settings @{ CustomApps = @($closeMe); MyGames = @($openMe); AutoMode = $true; ReturnWhenGameCloses = $true; ForceCloseSeconds = 3
-                          AutoPausedUntilUtc = [DateTime]::UtcNow.AddSeconds(35).ToString('o') }
+                          AutoPausedUntilUtc = [DateTime]::UtcNow.AddSeconds(55).ToString('o') }
         $vs = Start-Copy
         $app = Start-Process $closeMe -PassThru; $null = $app.Handle
         $game = Start-Process $openMe -PassThru; $null = $game.Handle
-        Check 'paused: a game starting is seen, and nothing switches' ((Wait-Until 15 { Logged 'Game running: QuietGameApp' }) -and (Wait-Until 10 { -not (Logged 'gaming mode in 10 seconds') }) -and -not (Test-Path $session))
-        Check '...the end of the pause is logged, and that game is still left alone' ((Wait-Until 45 { Logged 'When a game starts: the pause is over' }) -and (Wait-Until 15 { Logged 'Auto mode: leaving QuietGameApp alone' }) -and -not (Logged 'started, gaming mode in 10 seconds') -and -not $app.HasExited)
+        $seen = Wait-Until 30 { Logged 'Game running: QuietGameApp' }
+        Start-Sleep 12 # longer than the countdown would take to be announced and to run out
+        Check 'paused: a game starting is seen, and nothing switches' ($seen -and -not (Logged 'gaming mode in 10 seconds') -and -not (Test-Path $session))
+        Check '...the end of the pause is logged, and that game is still left alone' ((Wait-Until 60 { Logged 'When a game starts: the pause is over' }) -and (Wait-Until 15 { Logged 'Auto mode: leaving QuietGameApp alone' }) -and -not (Logged 'started, gaming mode in 10 seconds') -and -not $app.HasExited)
         Stop-Process -Id $game.Id -Force
         Start-Sleep 5
         $game = Start-Process $openMe -PassThru; $null = $game.Handle
@@ -283,6 +286,18 @@ try {
         Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
         Start-Sleep 2
         Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
+        Remove-Item $session, $log -ErrorAction SilentlyContinue
+
+        # A pause that ran out while VibeShift was not running (an update, a restart): the game already open when it
+        # starts was started during the pause for all it can tell, and is left alone like any other.
+        Write-Settings @{ MyGames = @($openMe); AutoMode = $true; AutoPausedUntilUtc = [DateTime]::UtcNow.AddMinutes(-1).ToString('o') }
+        $game = Start-Process $openMe -PassThru; $null = $game.Handle
+        $vs = Start-Copy
+        Start-Sleep 14
+        Check 'a pause that ran out while VibeShift was closed: the game already running is left alone' ((Logged 'When a game starts: the pause is over') -and (Logged 'Game running: QuietGameApp') -and -not (Logged 'started, gaming mode in 10 seconds') -and -not (Test-Path $session))
+        Stop-Process -Id $game.Id -Force
+        Show-Log
+        Stop-Copy $vs
         Remove-Item $session, $log -ErrorAction SilentlyContinue
     }
 

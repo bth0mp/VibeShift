@@ -92,7 +92,7 @@ If VibeShift is already running, the command is passed to it and returns straigh
 - **Settings → About → Check for updates** asks GitHub for the latest release. If there's a newer one, one click downloads it, checks it against the SHA-256 GitHub publishes for it, swaps it in and restarts VibeShift. Your settings and any gaming session carry over. After an update, Home shows **What's new in 1.x** until you click it or VibeShift next starts: it opens that version's release notes on GitHub in your browser.
 - Turn on **Check for updates automatically** to have VibeShift check when it starts and once a day after that. It's off until you turn it on, and VibeShift never updates without your click.
 
-Closing the window keeps VibeShift running as a small icon by the clock, with a green dot in vibe coding mode and a purple one while gaming. The first time you close it, a notification says so. Hover over it while gaming to see what you're playing and how much RAM was freed. Right-click it to switch modes, change **When a game starts** or **Pause for 1 hour** (nothing switches or asks for an hour, then it comes back on by itself; a game started meanwhile is left alone until it closes) or quit. Quitting in gaming mode asks first, since the apps it closed would stay closed: **Reopen and quit** brings them back. Windows 11 tucks new icons under the **^** arrow; drag it onto the taskbar to keep it in sight, and turn on **Start with Windows** in Settings so it's always there.
+Closing the window keeps VibeShift running as a small icon by the clock, with a green dot in vibe coding mode and a purple one while gaming. The first time you close it, a notification says so. Hover over it while gaming to see what you're playing and how much RAM was freed. Right-click it to switch modes, change **When a game starts** or **Pause for 1 hour** (nothing switches or asks for an hour, then it comes back on by itself; a game started meanwhile is left alone until it closes, as long as VibeShift keeps running) or quit. Quitting in gaming mode asks first, since the apps it closed would stay closed: **Reopen and quit** brings them back. Windows 11 tucks new icons under the **^** arrow; drag it onto the taskbar to keep it in sight, and turn on **Start with Windows** in Settings so it's always there.
 
 ## What it can close
 
@@ -176,7 +176,7 @@ If that second prompt is cancelled, or times out because you weren't at the PC w
 ## Accessibility
 
 - The window works from the keyboard, and the control that has the keyboard is outlined.
-- With a screen reader, a switch is spoken as it goes ("Closing 3 apps...") and when it ends ("Gaming mode. Freed 3.2 GB."), along with any app that was left open or couldn't be reopened. Opening or closing apps from the Vibe page or the tray is spoken the same way ("Closed Claude.").
+- With a screen reader, a switch is spoken as it goes ("Closing 3 apps...") and when it ends ("Gaming mode. Freed 3.2 GB."), along with any app that was left open or couldn't be reopened. Opening or closing apps from the Vibe page is spoken the same way ("Closed Claude."), and from the tray too while the window is open.
 - VibeShift follows Windows' light, dark and high-contrast settings.
 - This has been checked with Windows' own automation tools, not yet with Narrator, NVDA or JAWS themselves. If something reads wrong, please open an issue.
 

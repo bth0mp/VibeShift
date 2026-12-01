@@ -140,7 +140,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// "When a game starts" is paused: until the time is up nothing switches or asks, and a game that starts meanwhile
     /// is left alone afterwards too. For an evening when the apps should stay open whatever is started.
     /// </summary>
-    public bool IsAutoPaused => Settings.AutoPausedUntilUtc is { } until && DateTime.UtcNow < until && GameStartChoice != GameStart.Off;
+    public bool IsAutoPaused => AutoPause.Active(Settings.AutoPausedUntilUtc, DateTime.UtcNow) && GameStartChoice != GameStart.Off;
     public bool CanPauseAuto => GameStartChoice != GameStart.Off && !IsAutoPaused;
     public bool HasAutoPausedLine => IsCoding && IsAutoPaused;
     private string PausedUntil => Settings.AutoPausedUntilUtc is { } until ? until.ToLocalTime().ToString("t") : "";
@@ -158,7 +158,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public void PauseAuto(TimeSpan time)
     {
         if (GameStartChoice == GameStart.Off) return;
-        Settings.AutoPausedUntilUtc = DateTime.UtcNow + time;
+        Settings.AutoPausedUntilUtc = DateTime.UtcNow + (time < AutoPause.Length ? time : AutoPause.Length);
         Log.Write("When a game starts: paused until " + Settings.AutoPausedUntilUtc.Value.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
         SaveSettings();
         RaiseAutoPause();
@@ -173,10 +173,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RaiseAutoPause();
     }
 
-    /// <summary>Every poll: once the pause has run out, forget it and say so (once).</summary>
-    public void RefreshAutoPause()
+    /// <summary>Every poll: once the pause has run out, forget it and say so (once). True on the poll that finds it over.</summary>
+    public bool RefreshAutoPause()
     {
-        if (demo || Settings.AutoPausedUntilUtc is not { } until || DateTime.UtcNow < until) return;
+        if (demo || Settings.AutoPausedUntilUtc is null || AutoPause.Active(Settings.AutoPausedUntilUtc, DateTime.UtcNow)) return false;
         Settings.AutoPausedUntilUtc = null;
         Log.Write("When a game starts: the pause is over");
         RaiseAutoPause();
@@ -188,6 +188,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             Log.Write("Couldn't save the end of the pause: " + e.Message); // on the poll that runs Auto mode: it goes out with the next save
         }
+        return true;
     }
 
     // ----- Games Auto mode is leaving alone -----
@@ -716,12 +717,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         // row are still a change.
         Announcement = "";
         Announcement = (open ? "Opening " : "Closing ") + string.Join(", ", targets.Select(r => r.Name)) + "...";
+        IReadOnlyCollection<string> failedToOpen = [];
         try
         {
             var ids = targets.Select(r => r.Id).ToList();
             if (open)
             {
                 var result = await switcher.OpenAppsAsync(Settings.Clone(), ids);
+                failedToOpen = result.Failed;
                 foreach (var r in targets.Where(r => result.Failed.Contains(r.Name)))
                 {
                     r.Status = "couldn't open";
@@ -745,10 +748,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
             SetVibeBusy(false);
         }
         await RefreshAsync();
-        // By what is true now, not by what was asked: an app that asked a question is still open, one that failed to
-        // start is not.
-        Announcement = Format.AppsOutcome(open, targets.Where(r => r.IsOpen == open).Select(r => r.Name).ToList(),
-            targets.Where(r => r.IsOpen != open).Select(r => r.Name).ToList());
+        // By how it went, not by what was asked. Closing: by what is still running (an app that asked a question is).
+        // Opening: by what failed to start, as the rows say it; an app that has only just been started may not be
+        // seen running yet, and "couldn't open" would be the wrong last word.
+        bool Done(VibeAppRow r) => open ? !failedToOpen.Contains(r.Name) : !r.IsOpen;
+        Announcement = Format.AppsOutcome(open, targets.Where(Done).Select(r => r.Name).ToList(), targets.Where(r => !Done(r)).Select(r => r.Name).ToList());
     }
 
     private void SetVibeBusy(bool busy)
@@ -824,7 +828,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         get => Settings.AutoMode ? GameStart.Auto : Settings.AskOnGameStart ? GameStart.Ask : GameStart.Off;
         set
         {
-            if (value == GameStartChoice) return;
+            if (value == GameStartChoice)
+            {
+                ResumeAuto(); // the choice already made, chosen again (the tray's ticked item): that is "turn it back on"
+                return;
+            }
             Settings.AutoMode = value == GameStart.Auto;
             Settings.AskOnGameStart = value == GameStart.Ask;
             Settings.AutoPausedUntilUtc = null; // choosing again is the end of a pause
@@ -1253,7 +1261,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 failedReopen.Clear();
                 failedReopen.UnionWith(closed.Closed.Concat(targets.Values).Where(c => result.Failed.Contains(c.Name)).Select(c => c.EntryId));
                 SetPausedServices(result.StillPaused);
-                LastReturnMessage = Stats.WelcomeBack(DateTime.UtcNow - closed.StartedUtc, closed.Played, result.Opened, result.Failed, result.StillPaused.Count > 0);
+                // The time in gaming mode, unless the session is from before this sign-in (the PC was shut down in gaming
+                // mode last night): nobody was gaming for those ten hours.
+                var signedIn = await Task.Run(() => ProcessQuery.SignInTimeUtc(ProcessSnapshot.Take(), MySessionId));
+                var lasted = signedIn > closed.StartedUtc ? TimeSpan.Zero : DateTime.UtcNow - closed.StartedUtc;
+                LastReturnMessage = Stats.WelcomeBack(lasted, closed.Played, result.Opened, result.Failed, result.StillPaused.Count > 0);
                 session = null;
                 stats = store.LoadStats();
                 Mode = Mode.Coding;

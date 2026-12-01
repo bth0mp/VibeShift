@@ -148,6 +148,18 @@ public class AutoModeTrackerTests
         Assert.Equal(AutoAction.Ask, C.Update(new[] { 7, 8 }, Mode.Coding, t0.AddSeconds(3603), askOnly: true));
     }
 
+    [Fact] // the pause is a time on the wall clock. Set while the clock was a day ahead, it would last a day once the
+           // clock is put right: no pause is longer than the hour it was asked for, so such a time counts as over.
+    public void A_pause_lasts_until_its_time_and_never_longer_than_the_hour_asked_for()
+    {
+        Assert.False(AutoPause.Active(null, t0));
+        Assert.True(AutoPause.Active(t0.AddMinutes(59), t0));
+        Assert.True(AutoPause.Active(t0.AddSeconds(1), t0));
+        Assert.False(AutoPause.Active(t0, t0)); // the time itself is the end
+        Assert.False(AutoPause.Active(t0.AddMinutes(-5), t0));
+        Assert.False(AutoPause.Active(t0.AddHours(25), t0)); // the clock was wrong when it was set
+    }
+
     [Fact] // a pause is about starting. Gaming mode that is already on still ends when its game closes.
     public void A_pause_does_not_hold_up_the_switch_back()
     {
