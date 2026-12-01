@@ -99,13 +99,20 @@ try {
     Remove-Item $session, $log -ErrorAction SilentlyContinue
 
     'Coming back says what you played'
-    # A gaming session written by hand: an hour and a half old, with a game already noted in it.
-    Write-Settings
+    # A gaming session written by hand: an hour and a half old, with one game already noted in it. A second "game"
+    # (the windowless stand-in, on My games) runs while the copy is in gaming mode, so it has to be seen and added.
+    Write-Settings @{ MyGames = @($openMe) }
     [ordered]@{ StartedUtc = [DateTime]::UtcNow.AddMinutes(-90).ToString('o'); Automatic = $false; Closed = @(); ClosedEntryIds = @(); Played = @('QuietGame') } |
         ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
     $vs = Start-Copy
+    $game = Start-Process $openMe -PassThru; $null = $game.Handle
+    $seen = Wait-Until 20 { Logged 'Game running: QuietGameApp' }
+    Start-Sleep 4 # one more look, so the name is with the session
     & $exe --coding
-    Check 'the welcome back says how long it was and names the game' ((Wait-Until 30 { -not (Test-Path $session) }) -and (Wait-Until 10 { LoggedLike 'Back to vibe coding: 1 h 3\d m in gaming mode, playing QuietGame( and .+)?\. Your apps are ready\.' }))
+    Check 'the welcome back says how long it was and names the game noted before' ((Wait-Until 30 { -not (Test-Path $session) }) -and (Wait-Until 10 { LoggedLike 'Back to vibe coding: 1 h 3\d m in gaming mode, playing QuietGame( and [^.]+)*\. Your apps are ready\.' }))
+    # (With two real games of yours running as well, the stand-in can be the fourth name, and three are kept.)
+    Check '...and the game seen while it ran' ($seen -and (LoggedLike 'in gaming mode, playing [^.]*\bQuietGameApp\b'))
+    Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue
     Show-Log
     Stop-Copy $vs
     Remove-Item $session, $log -ErrorAction SilentlyContinue
