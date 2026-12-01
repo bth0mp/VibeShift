@@ -68,6 +68,22 @@ public static class Format
         return plus < 0 ? informationalVersion : informationalVersion[..Math.Min(informationalVersion.Length, plus + 8)];
     }
 
+    /// <summary>
+    /// After apps were opened or closed one by one (the Vibe page, the tray's AI apps menu): "Opened Claude and
+    /// Cursor.", "Closed Claude. Cursor is still open." By how it ended, for a screen reader.
+    /// </summary>
+    public static string AppsOutcome(bool open, IReadOnlyList<string> done, IReadOnlyList<string> notDone)
+    {
+        var said = new List<string>();
+        if (done.Count > 0) said.Add($"{(open ? "Opened" : "Closed")} {Names(done)}.");
+        if (notDone.Count > 0) said.Add(open ? $"Couldn't open {Names(notDone)}." : $"{Names(notDone)} {(notDone.Count == 1 ? "is" : "are")} still open.");
+        return string.Join(" ", said);
+    }
+
+    /// <summary>"Claude", "Claude and Cursor", "Claude, ChatGPT and Cursor".</summary>
+    private static string Names(IReadOnlyList<string> names) =>
+        names.Count <= 1 ? string.Concat(names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
+
     /// <summary>"45 m", "2 h 5 m".</summary>
     public static string Duration(TimeSpan t) =>
         t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} m" : $"{Math.Max(0, t.Minutes)} m";

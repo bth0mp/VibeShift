@@ -651,6 +651,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             r.Status = open ? "opening..." : "closing...";
             r.SetIsOpenSilently(open);
         }
+        // For a screen reader: the rows' own text changes without a word. Emptied first, so the same words twice in a
+        // row are still a change.
+        Announcement = "";
+        Announcement = (open ? "Opening " : "Closing ") + string.Join(", ", targets.Select(r => r.Name)) + "...";
         try
         {
             var ids = targets.Select(r => r.Id).ToList();
@@ -680,6 +684,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             SetVibeBusy(false);
         }
         await RefreshAsync();
+        // By what is true now, not by what was asked: an app that asked a question is still open, one that failed to
+        // start is not.
+        Announcement = Format.AppsOutcome(open, targets.Where(r => r.IsOpen == open).Select(r => r.Name).ToList(),
+            targets.Where(r => r.IsOpen != open).Select(r => r.Name).ToList());
     }
 
     private void SetVibeBusy(bool busy)

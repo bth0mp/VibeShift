@@ -189,6 +189,19 @@ public class CatalogTests
         Assert.Equal("Fortnite", VibeShift.Core.Games.GameLibraries.ParseEpicGame("{\"AppName\": \"Fortnite\", \"DisplayName\": \"\\u200B\"}")!.Name);
     }
 
+    // What a screen reader is told after the Vibe page (or the tray's AI apps menu) opened or closed apps: what
+    // happened, by what is true afterwards, not by what was asked for.
+    [Theory]
+    [InlineData(true, "Claude,Cursor", "", "Opened Claude and Cursor.")]
+    [InlineData(true, "Claude", "Cursor", "Opened Claude. Couldn't open Cursor.")]
+    [InlineData(true, "", "Cursor,Ollama", "Couldn't open Cursor and Ollama.")]
+    [InlineData(false, "Claude,ChatGPT,Cursor", "", "Closed Claude, ChatGPT and Cursor.")]
+    [InlineData(false, "Claude", "Cursor", "Closed Claude. Cursor is still open.")]
+    [InlineData(false, "", "Cursor,Ollama", "Cursor and Ollama are still open.")]
+    [InlineData(true, "", "", "")]
+    public void Opening_or_closing_apps_is_summed_up_by_how_it_ended(bool open, string done, string notDone, string expected) =>
+        Assert.Equal(expected, Format.AppsOutcome(open, done.Split(',', StringSplitOptions.RemoveEmptyEntries), notDone.Split(',', StringSplitOptions.RemoveEmptyEntries)));
+
     [Fact] // a name is one line, however it was written: an exe's product name can hold anything, line breaks included
     public void A_name_is_cleaned_to_one_line_where_it_is_made()
     {

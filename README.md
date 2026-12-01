@@ -176,7 +176,7 @@ If that second prompt is cancelled, or times out because you weren't at the PC w
 ## Accessibility
 
 - The window works from the keyboard, and the control that has the keyboard is outlined.
-- With a screen reader, a switch is spoken as it goes ("Closing 3 apps...") and when it ends ("Gaming mode. Freed 3.2 GB."), along with any app that was left open or couldn't be reopened.
+- With a screen reader, a switch is spoken as it goes ("Closing 3 apps...") and when it ends ("Gaming mode. Freed 3.2 GB."), along with any app that was left open or couldn't be reopened. Opening or closing apps from the Vibe page or the tray is spoken the same way ("Closed Claude.").
 - VibeShift follows Windows' light, dark and high-contrast settings.
 - This has been checked with Windows' own automation tools, not yet with Narrator, NVDA or JAWS themselves. If something reads wrong, please open an issue.
 

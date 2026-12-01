@@ -305,6 +305,30 @@ try {
     Check 'a switch to gaming mode is said aloud: the step it is on, then how it ended' ((Wait-Until 45 { (& $said) -like 'Gaming mode. Freed *' }) -and ((& $said) -contains 'Closing 1 app...'))
     & $exe --coding
     Check '...and so is the switch back, with what it opened' (Wait-Until 45 { (& $said) -contains 'Vibe coding mode. Opened AsksToSave.' })
+    # One app closed and opened again from the tray's AI apps menu, which is the Vibe page's switch for it. That menu
+    # also lists your own AI apps: nothing in it is ever clicked but the menu item with the stand-in's name.
+    $menuItem = {
+        param($name)
+        $named = New-Object System.Windows.Automation.AndCondition(
+            (New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, $name)),
+            (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)))
+        $mine = New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $vs.Id)
+        foreach ($i in 1..100) {
+            foreach ($top in $ae::RootElement.FindAll($scope::Children, $mine)) { $hit = $top.FindFirst($scope::Descendants, $named); if ($hit) { return $hit } }
+            Start-Sleep -Milliseconds 100
+        }
+        throw "no menu item '$name' in the test copy's menus"
+    }
+    if (Wait-Until 15 { (StandIns).Count -eq 1 }) {
+        foreach ($heardNext in 'Closed AsksToSave.', 'Opened AsksToSave.') {
+            $menu = TrayMenu $vs 'AI apps'
+            $expand = $null
+            if ($menu.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$expand)) { $expand.Expand() } else { Click $menu }
+            Click (& $menuItem 'AsksToSave')
+            Check "one app switched from the tray is said aloud too: $heardNext" (Wait-Until 30 { (& $said) -contains $heardNext })
+            Start-Sleep 2
+        }
+    } else { '  note  the stand-in was not running again after the switch back, so switching one app was not exercised' }
     "  note  heard: $((& $said) -join ' | ')"
     [Heard]::Stop()
     Start-Sleep 3 # the stand-in, reopened through Explorer, starts a moment later
