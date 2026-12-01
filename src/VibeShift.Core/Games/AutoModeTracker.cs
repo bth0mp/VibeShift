@@ -105,6 +105,12 @@ public sealed class AutoModeTracker(TimeSpan backDelay, TimeSpan startDelay = de
         suppressed.UnionWith(gamePidsNow);
     }
 
+    /// <summary>
+    /// True when games are running and Auto mode will do nothing about any of them: each was switched back from by
+    /// hand, or had its countdown cancelled. Home says so, or apps left open next to a running game look like a fault.
+    /// </summary>
+    public bool LeavingAlone(IReadOnlyCollection<int> gamePids) => gamePids.Count > 0 && gamePids.All(suppressed.Contains);
+
     public void ManualSwitch(Mode newMode, IReadOnlyCollection<int> gamePidsNow, bool returnWhenGameCloses = false)
     {
         countdownSince = null;

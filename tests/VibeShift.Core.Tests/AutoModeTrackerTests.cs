@@ -78,6 +78,27 @@ public class AutoModeTrackerTests
         Assert.Equal(AutoAction.None, C.Update(new[] { 7 }, Mode.Coding, t0.AddSeconds(30), askOnly: true));
     }
 
+    // Home says so. Without it, Auto mode on, a game running and every app still open looks like a fault.
+    [Fact]
+    public void A_game_switched_back_from_by_hand_is_being_left_alone_until_it_closes()
+    {
+        Assert.False(C.LeavingAlone(new[] { 7 })); // nothing decided about it yet: the countdown would start
+        C.ManualSwitch(Mode.Coding, new[] { 7 }); // back to vibe coding by hand, mid-game
+        Assert.True(C.LeavingAlone(new[] { 7 }));
+        Assert.False(C.LeavingAlone(new[] { 7, 8 })); // a second game is new: Auto mode will act on that one
+        Assert.False(C.LeavingAlone(None)); // no game, nothing to leave alone
+        C.Update(None, Mode.Coding, t0, alive: None); // the game has closed
+        Assert.False(C.LeavingAlone(new[] { 7 })); // a process with that number now would be a new game
+    }
+
+    [Fact]
+    public void A_game_whose_countdown_was_cancelled_is_being_left_alone()
+    {
+        C.Update(new[] { 7 }, Mode.Coding, t0);
+        C.CancelStart(new[] { 7 });
+        Assert.True(C.LeavingAlone(new[] { 7 }));
+    }
+
     [Fact] // answered "no" by switching back by hand: that game isn't asked about again
     public void Ask_mode_does_not_ask_again_about_a_game_switched_back_from()
     {

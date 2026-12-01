@@ -192,6 +192,24 @@ try {
     Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
     Remove-Item $session, $log -ErrorAction SilentlyContinue
 
+    'Auto mode leaves alone a game you switched back from'
+    if (Test-RealGame) { '  note  a game is running, so this was not exercised: Auto mode would have reacted to that game' }
+    else {
+        Write-Settings @{ CustomApps = @($closeMe); MyGames = @($openMe); AutoMode = $true; ReturnWhenGameCloses = $true; ForceCloseSeconds = 3 }
+        $vs = Start-Copy
+        $game = Start-Process $openMe -PassThru; $null = $game.Handle
+        if (-not (Wait-Until 40 { Logged 'Gaming mode (auto)' })) { throw 'Auto mode never switched for the stand-in game' }
+        & $exe --coding # by hand, with the game still running
+        Check 'switching back by hand mid-game: the log says that game is being left alone' ((Wait-Until 30 { Logged 'Vibe coding mode' }) -and (Wait-Until 15 { Logged 'Auto mode: leaving QuietGameApp alone' }))
+        Start-Sleep 15
+        Check '...and Auto mode does not start again for it' (@(Select-String -Path $log -SimpleMatch 'started, gaming mode in 10 seconds').Count -eq 1 -and -not (Test-Path $session))
+        Stop-Process -Id $game.Id -Force
+        Show-Log
+        Stop-Copy $vs
+        Start-Sleep 2
+        Remove-Item $session, $log -ErrorAction SilentlyContinue
+    }
+
     'Auto mode, from a game starting to its closing'
     # The "game" is the windowless stand-in, on My games. With a real game running Auto mode would react to that one
     # instead, so this part is left out then.

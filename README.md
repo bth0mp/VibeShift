@@ -151,7 +151,7 @@ VibeShift asks an app to close the way its X button does, then waits (5 seconds 
 - While you're in gaming mode, Home shows what VibeShift sees you playing (**Playing Deadlock**). If that's not a game (an idle game or desktop pet you leave running all day), click **Not a game** and VibeShift ignores it from then on. They're listed under **Not games** in Settings, where you can undo it.
 
 **Your clicks always win:**
-- Switch back to vibe coding by hand while a game is still running, and Auto mode leaves that game alone.
+- Switch back to vibe coding by hand while a game is still running, and Auto mode leaves that game alone. Home says so (**Deadlock is running. Auto mode is leaving it alone until it closes.**), so open apps next to a running game don't look like a fault.
 - Start gaming by hand, and whether VibeShift switches you back is up to **Switch back when my game closes** (on by default), not Auto mode.
 
 Automatic switches never open the VibeShift window or pop anything up over your game. The 10-second notice and the Ask me question are ordinary Windows notifications, and Windows holds those back while a game runs full screen (Auto mode's switch then just happens; Ask me's question waits in the notification centre). An app that answers the switch with a question of its own (**Save changes?**) shows it in its own window, behind your game. If that window does come to the front, VibeShift puts your game back in front.

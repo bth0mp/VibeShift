@@ -124,6 +124,33 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SaveSettings();
     }
 
+    // ----- Games Auto mode is leaving alone -----
+
+    private IReadOnlyList<string> gamesLeftAlone = [];
+
+    /// <summary>
+    /// Home, in vibe coding mode with Auto mode on: "Deadlock is running. Auto mode is leaving it alone until it
+    /// closes." Without it, a game running next to every app still open looks like Auto mode has failed.
+    /// </summary>
+    public string GamesLeftAloneText => gamesLeftAlone.Count switch
+    {
+        0 => "",
+        1 => $"{gamesLeftAlone[0]} is running. Auto mode is leaving it alone until it closes.",
+        _ => $"{string.Join(" and ", gamesLeftAlone)} are running. Auto mode is leaving them alone until they close.",
+    };
+
+    public bool HasGamesLeftAlone => IsCoding && gamesLeftAlone.Count > 0;
+
+    /// <summary>Returns true when this is news worth a line in the log: games are being left alone, and not the same ones as before.</summary>
+    public bool SetGamesLeftAlone(IReadOnlyList<string> names)
+    {
+        if (names.SequenceEqual(gamesLeftAlone)) return false;
+        gamesLeftAlone = names;
+        Raise(nameof(GamesLeftAloneText));
+        Raise(nameof(HasGamesLeftAlone));
+        return names.Count > 0;
+    }
+
     // ----- Was X a game? -----
 
     /// <summary>
@@ -969,7 +996,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set
         {
             if (!Set(ref mode, value)) return;
-            foreach (var n in new[] { nameof(IsGaming), nameof(IsCoding), nameof(ModeText), nameof(ThirdLabel), nameof(ListTitle), nameof(PrimaryText), nameof(CanPlay), nameof(HasGameGuess) })
+            foreach (var n in new[] { nameof(IsGaming), nameof(IsCoding), nameof(ModeText), nameof(ThirdLabel), nameof(ListTitle), nameof(PrimaryText), nameof(CanPlay), nameof(HasGameGuess), nameof(HasGamesLeftAlone) })
                 Raise(n);
         }
     }

@@ -133,6 +133,10 @@
                             AutomationProperties.Name="{Binding PlayingText, StringFormat='{}{0}: not a game'}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{Binding PlayingText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
+                <!-- While vibe coding with Auto mode on: a game is running and nothing is closing, and this is why -->
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding GamesLeftAloneText}" TextWrapping="Wrap" Margin="2,0,2,10"
+                           ToolTip="You switched back to vibe coding while it was running, or kept your apps open when it started. A game you start after it closes switches as usual."
+                           Visibility="{Binding HasGamesLeftAlone, Converter={StaticResource Visible}}" />
                 <!-- While vibe coding: a full-screen program Auto mode didn't know, noticed earlier. One question, asked once -->
                 <DockPanel Margin="2,0,2,10" Visibility="{Binding HasGameGuess, Converter={StaticResource Visible}}">
                     <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="No" Command="{Binding GuessIsNotGameCommand}" Margin="12,0,0,0"

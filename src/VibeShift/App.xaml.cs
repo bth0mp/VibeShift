@@ -196,6 +196,7 @@ public partial class App : Application
             reminder.Reset();
             loggedGames = [];
             vm.SetPlaying([]);
+            vm.SetGamesLeftAlone([]); // looked at again on the next poll, for the new mode
             if (!automatic) tracker.ManualSwitch(mode, vm.CurrentGamePids, vm.Settings.ReturnWhenGameCloses);
             // Auto mode's start failed: leave that game alone, or the countdown comes round again every few seconds.
             else if (!changed && mode == Mode.Coding) tracker.CancelStart(vm.CurrentGamePids);
@@ -522,6 +523,12 @@ public partial class App : Application
                 // Automatic switches never show or activate the window; only the tray tooltip changes.
                 var action = tracker.Update(vm.CurrentGamePids, vm.Mode, Now, autoStart: s.AutoMode || ask, canSwitch: vm.CanVibeAct,
                     alive: alive, askOnly: ask);
+                // Auto mode on, a game running and nothing happening: Home says why, and the log does once.
+                bool alone = !gaming && s.AutoMode && action == AutoAction.None && tracker.LeavingAlone(vm.CurrentGamePids);
+                IReadOnlyList<string> spared = alone
+                    ? found.Where(g => g.Path is not null).Select(g => GameRules.DisplayName(g.Path!, vm.GameRoots)).Distinct().ToList() : [];
+                if (vm.SetGamesLeftAlone(spared))
+                    Log.Write($"Auto mode: leaving {string.Join(" and ", spared)} alone until {(spared.Count == 1 ? "it closes" : "they close")} (you switched back, or kept your apps open)");
                 if (action == AutoAction.StartSoon)
                     AnnounceAutoStart(found.FirstOrDefault(g => g.Path is not null).Path, vm.CurrentGamePids);
                 else if (action == AutoAction.Ask)
@@ -534,6 +541,7 @@ public partial class App : Application
                     tray?.Notify("Still in gaming mode", "No game has run for 2 hours. Click here, then Back to vibe coding to reopen your apps.");
                 }
             }
+            else vm.SetGamesLeftAlone([]); // nothing is looking for games (Auto mode was just turned off)
         }
         catch (Exception ex)
         {
