@@ -109,6 +109,15 @@ public class BugReportTests
         Assert.Equal([@"Couldn't read it: access denied on %USERPROFILE%: retrying D:\x", @"opened ""%USERPROFILE%"", then E:\y"], log);
     }
 
+    [Fact] // an apostrophe or a bracket can be part of a folder's name: O'Brien must not come out as "%USERPROFILE%'Brien"
+    public void A_user_folder_with_an_apostrophe_or_a_bracket_in_its_name_goes_whole()
+    {
+        var log = LogOf(Report(log: [@"Game running: C:\Users\O'Brien\Games\x.exe", @"d:\users\John (Work)\y.exe"]));
+        Assert.Equal([@"Game running: %USERPROFILE%\Games\x.exe", @"%USERPROFILE%\y.exe"], log);
+        var own = BugReport.Text("1", "w", Mode.Coding, AllOff, [@"C:\Users\O'Brien\z.exe", @"E:\O'Brien\w.exe"], @"C:\Users\O'Brien", "O'Brien");
+        Assert.Equal([@"%USERPROFILE%\z.exe", @"E:\%USERNAME%\w.exe"], LogOf(own.Split(Environment.NewLine)));
+    }
+
     [Fact] // logs written before the time was always written the same way: some regions put dots in it
     public void A_start_written_with_dots_in_the_time_still_counts()
     {

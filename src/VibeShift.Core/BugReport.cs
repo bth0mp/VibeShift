@@ -18,10 +18,12 @@ public static class BugReport
     // (Dots in the time too: logs from before the time was written the same way in every region.)
     private static readonly Regex Start = new(@"^\d{4}-\d{2}-\d{2} \d{2}[:.]\d{2}[:.]\d{2}  VibeShift \S+ started$", RegexOptions.CultureInvariant);
 
-    // Anybody's user folder, on any drive or share, up to the next slash or to what ends a path in a message (a
-    // colon, a quote, a bracket): a folder with nothing after it must not take the rest of the message with it.
+    // Anybody's user folder, on any drive or share, up to the next slash or to what ends a path in a message and
+    // can't be in a folder's name anyway (a colon, a double quote) or hardly ever is (a comma, a semicolon, a square
+    // bracket): a folder with nothing after it must not take the rest of the message with it. An apostrophe or a
+    // round bracket does not end it: O'Brien and "John (Work)" are folder names.
     // Either slash: a command line or a tool's own message may write a path the other way round.
-    private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|[\\/]{2}[^\\/]+)[\\/]Users[\\/][^\\/\]\)""',;:]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|[\\/]{2}[^\\/]+)[\\/]Users[\\/][^\\/\]"",;:]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <param name="userProfile">
     /// The user's own folder (C:\Users\name). It is in most paths in the log and holds their Windows user name, which
@@ -63,9 +65,11 @@ public static class BugReport
         var nameAsFolder = userName.Length == 0 ? null : new Regex(@"([\\/])" + Regex.Escape(userName) + end, anyCase);
         lines.AddRange(log.Select(line =>
         {
-            line = UserFolder.Replace(line, "%USERPROFILE%"); // by shape first: it takes a whole folder name, short (NAME~1) or long
+            // What is known for certain first, each only where the name ends; then anything else shaped like a user
+            // folder (another user's, a short NAME~1, one on a share), whole.
             if (known is not null) line = known.Replace(line, "%USERPROFILE%");
-            return nameAsFolder?.Replace(line, "$1%USERNAME%") ?? line;
+            if (nameAsFolder is not null) line = nameAsFolder.Replace(line, "$1%USERNAME%");
+            return UserFolder.Replace(line, "%USERPROFILE%");
         }));
         return string.Join(Environment.NewLine, lines);
     }

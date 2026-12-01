@@ -36,6 +36,10 @@ public class GameTests
     [InlineData("\"AppState\"\n{\n\"appid\" \"1422450\"\n\"name\" \"Deadlock\"\n\"StateFlags\" \"1026\"\n\"installdir\" \"Deadlock\"\n}")]
     public void Steam_tools_and_partial_installs_are_skipped(string acf) => Assert.Null(GameLibraries.ParseSteamAppManifest(acf));
 
+    [Fact] // the id goes into the link that starts the game (steam://rungameid/...) and into a name: digits or nothing
+    public void A_Steam_manifest_whose_id_is_not_a_number_is_skipped() =>
+        Assert.Null(GameLibraries.ParseSteamAppManifest("\"AppState\"\n{\n\"appid\" \"730/../x\"\n\"name\" \"Counter-Strike 2\"\n\"StateFlags\" \"4\"\n\"installdir\" \"cs2\"\n}"));
+
     [Fact] // 1.4: Epic games launch through the Epic launcher's own link
     public void Epic_game_is_parsed()
     {

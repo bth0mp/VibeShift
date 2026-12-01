@@ -55,6 +55,7 @@ public static partial class GameLibraries
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (Match m in VdfPair().Matches(acf)) values.TryAdd(m.Groups["k"].Value, m.Groups["v"].Value); // top level wins
         if (!values.TryGetValue("appid", out var appId) || !values.TryGetValue("name", out var name)) return null;
+        if (!uint.TryParse(appId, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _)) return null; // it goes into a link
         if (!int.TryParse(values.GetValueOrDefault("StateFlags"), out var flags) || (flags & 4) == 0) return null; // 4 = fully installed
         if (GameRules.IsNonGameFolder(values.GetValueOrDefault("installdir") ?? "") || name.StartsWith("Steamworks", StringComparison.OrdinalIgnoreCase))
             return null;
