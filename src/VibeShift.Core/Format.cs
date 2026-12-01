@@ -51,7 +51,7 @@ public static class Format
     {
         path = Plain(path); // the whole path, uncut: the name is its last part
         string name = Path.GetFileNameWithoutExtension(path);
-        if (name.Length == 0) return path;
+        if (name.Length == 0) return OneLine(path);
         string folder = Path.GetFileName(Path.GetDirectoryName(path) ?? "");
         return OneLine(folder.Length == 0 || folder.Equals(name, StringComparison.OrdinalIgnoreCase) ? name : $"{name} ({folder})");
     }

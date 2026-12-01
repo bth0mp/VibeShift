@@ -172,6 +172,7 @@ public class CatalogTests
         const string path = @"D:\SteamLibrary\steamapps\common\A Game With A Very Long Folder Name Indeed\Binaries\Win64\Shipping\TheGame-Win64-Shipping.exe";
         Assert.True(path.Length > 80);
         Assert.Equal("TheGame-Win64-Shipping (Shipping)", Format.FileLabel(path));
+        Assert.Equal(@"D:\Ga mes\", Format.FileLabel("D:\\Ga\r\nmes\\")); // no file name in it: the path, but still one line
         // ...and a name cut at 80 is not cut through the middle of a character (an emoji is two chars)
         Assert.Equal(new string('x', 79), Format.OneLine(new string('x', 79) + "\U0001F600"));
     }

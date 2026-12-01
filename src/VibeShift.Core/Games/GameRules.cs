@@ -20,7 +20,7 @@ public static class GameRules
     /// <summary>A Steam install folder that holds a tool or creative app rather than a game.</summary>
     public static bool IsNonGameFolder(string folderName) => ExcludedFolders.Any(rx => rx.IsMatch(folderName));
 
-    private static Regex[] Wildcards(params string[] patterns) =>
+    internal static Regex[] Wildcards(params string[] patterns) =>
         patterns.Select(p => new Regex("^" + Regex.Escape(p).Replace(@"\*", ".*") + "$", RegexOptions.IgnoreCase)).ToArray();
 
     private static readonly HashSet<string> Launchers = new(StringComparer.OrdinalIgnoreCase)

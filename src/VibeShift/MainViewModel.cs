@@ -143,10 +143,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var n in new[] { nameof(HasGameGuess), nameof(GameGuessPath), nameof(GameGuessName), nameof(GameGuessText), nameof(GameGuessTip) }) Raise(n);
     }
 
+    public const int MaxGameGuesses = 5;
+
     /// <summary>Notes a program that looked like a game, to be asked about on Home. A few at most wait at once.</summary>
     public void OfferGame(string path)
     {
-        if (demo || Settings.GameGuesses.Count >= 5 || Settings.GameGuesses.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
+        // My games and Not games are looked at again here: one may have been added since the poll took its copies.
+        if (demo || Settings.GameGuesses.Count >= MaxGameGuesses
+            || Settings.GameGuesses.Concat(Settings.MyGames).Concat(Settings.NotGames).Contains(path, StringComparer.OrdinalIgnoreCase)) return;
         Settings.GameGuesses.Add(path);
         Log.Write("Looked like a game (full screen, in front for a minute): " + path);
         RaiseGameGuess();
@@ -910,6 +914,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (Settings.MyGames.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
         Settings.MyGames.Add(path);
         MyGames.Add(path);
+        // Added by hand while "Was X a game?" was waiting about the same program: that is the answer.
+        if (Settings.GameGuesses.RemoveAll(g => string.Equals(g, path, StringComparison.OrdinalIgnoreCase)) > 0) RaiseGameGuess();
         SaveSettings();
     }
 
@@ -1077,6 +1083,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         if (IsBusy || vibeBusy || demo) return;
         IsBusy = true;
+        // Emptied first, so the first step always counts as a change: a second switch that begins (or fails) with the
+        // same words as the last would otherwise be passed over in silence by a screen reader.
+        BusyText = "";
         var progress = new Progress<string>(t => BusyText = t);
         try
         {

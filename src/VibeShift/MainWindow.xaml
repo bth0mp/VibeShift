@@ -350,7 +350,7 @@
                                         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="RemoveGame_Click"
                                                 ToolTip="Remove" AutomationProperties.Name="{Binding Converter={StaticResource PathPart}, StringFormat='Remove {0}'}" />
                                         <!-- the game's name first: a full path was cut off before it got that far -->
-                                        <TextBlock Text="{Binding Converter={StaticResource PathPart}}" ToolTip="{Binding}" VerticalAlignment="Center"
+                                        <TextBlock Text="{Binding Converter={StaticResource PathPart}}" ToolTip="{Binding Converter={StaticResource PathPart}, ConverterParameter=path}" VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis" FontSize="12" />
                                     </DockPanel>
                                 </DataTemplate>
@@ -368,7 +368,7 @@
                                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Click="RemoveNotGame_Click"
                                                     ToolTip="Remove" AutomationProperties.Name="{Binding Converter={StaticResource PathPart}, StringFormat='Remove {0}'}" />
                                             <!-- the game's name first: a full path was cut off before it got that far -->
-                                            <TextBlock Text="{Binding Converter={StaticResource PathPart}}" ToolTip="{Binding}" VerticalAlignment="Center"
+                                            <TextBlock Text="{Binding Converter={StaticResource PathPart}}" ToolTip="{Binding Converter={StaticResource PathPart}, ConverterParameter=path}" VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis" FontSize="12" />
                                         </DockPanel>
                                     </DataTemplate>

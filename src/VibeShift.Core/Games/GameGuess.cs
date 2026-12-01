@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace VibeShift.Core.Games;
 
 /// <summary>
@@ -13,9 +15,20 @@ public sealed class GameGuess
 
     private static readonly TimeSpan InFrontFor = TimeSpan.FromMinutes(1);
 
+    // Longer than this between two looks (the looking stopped, or the PC slept), and what was in front before says
+    // nothing about the time between.
+    private static readonly TimeSpan Gap = TimeSpan.FromSeconds(15);
+
+    // ponytail: a name list of programs that run other people's programs. The game is what they run, not they: with
+    // python.exe on My games, every script, test run and MCP server would count as a game starting. Upgrade path:
+    // ask about the script or project instead of the host. (Emulators are not here: running one is gaming.)
+    private static readonly Regex[] Hosts = GameRules.Wildcards(
+        "python*", "py", "java", "javaw", "node", "electron", "dotnet", "love", "lovec", "godot*", "Unity", "UnrealEditor*", "UE4Editor*");
+
     /// <summary>
     /// True for a program nothing has been decided about: not in a game library (found there, or left out on
-    /// purpose), not on My games or Not games, not an app VibeShift has a row for, not a game store, not part of Windows.
+    /// purpose), not on My games or Not games, not an app VibeShift has a row for, not a game store, not part of
+    /// Windows, and not a program whose job is running other programs (an interpreter, a game engine's editor).
     /// </summary>
     public static bool CouldBeUnknownGame(string exePath, IReadOnlyList<string> roots, IReadOnlyList<string> myGames,
         IReadOnlyList<string> notGames, IReadOnlySet<string> appNames, string windowsDir)
@@ -23,13 +36,13 @@ public sealed class GameGuess
         string name = Path.GetFileNameWithoutExtension(exePath);
         return !Under(exePath, windowsDir) && !roots.Any(r => Under(exePath, r))
             && !GameRules.IsMyGame(exePath, myGames) && !GameRules.IsMyGame(exePath, notGames)
-            && !appNames.Contains(name) && !GameRules.IsGameLauncher(name);
+            && !appNames.Contains(name) && !GameRules.IsGameLauncher(name) && !Hosts.Any(host => host.IsMatch(name));
     }
 
     private static bool Under(string path, string dir) => path.StartsWith(dir.TrimEnd('\\') + @"\", StringComparison.OrdinalIgnoreCase);
 
     private string? inFront;
-    private DateTime since;
+    private DateTime since, lastLooked;
     private readonly HashSet<string> offered = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -38,7 +51,8 @@ public sealed class GameGuess
     /// </summary>
     public string? Saw(string? exePath, DateTime nowUtc)
     {
-        if (!string.Equals(exePath, inFront, StringComparison.OrdinalIgnoreCase)) { inFront = exePath; since = nowUtc; }
+        if (!string.Equals(exePath, inFront, StringComparison.OrdinalIgnoreCase) || nowUtc - lastLooked > Gap) { inFront = exePath; since = nowUtc; }
+        lastLooked = nowUtc;
         return exePath is not null && nowUtc - since >= InFrontFor && offered.Add(exePath) ? exePath : null;
     }
 }

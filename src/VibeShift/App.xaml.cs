@@ -501,13 +501,16 @@ public partial class App : Application
                 // Copies for the worker: what has been decided about already, one way or the other.
                 var (roots, mine, decided) = (vm.GameRoots, s.MyGames.ToList(), s.NotGames.Concat(s.GameGuesses).ToList());
                 var apps = Switcher.Entries(s).SelectMany(e => e.ProcessNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                // With as many questions waiting as Home will hold, nothing more is looked at: a program noticed now
+                // would be dropped, and never asked about (2026-11-30 review).
+                bool room = s.GameGuesses.Count < MainViewModel.MaxGameGuesses;
                 var (found, alive, unknown) = await Task.Run(() =>
                 {
                     var snapshot = ProcessSnapshot.Take();
                     var pids = w.Scan(snapshot);
                     return (snapshot.Where(p => pids.Contains(p.Pid)).Select(p => (p.Pid, p.Name, Path: ProcessQuery.GetImagePath(p.Pid))).ToList(),
                         snapshot.Select(p => p.Pid).ToHashSet(),
-                        pids.Count == 0 ? LooksLikeGame(roots, mine, decided, apps) : null);
+                        pids.Count == 0 && room ? LooksLikeGame(roots, mine, decided, apps) : null);
                 });
                 // "Was X a game?", asked on Home later. Nothing is switched for it and nothing appears now.
                 if (guess.Saw(unknown, Now) is { } looked) vm.OfferGame(looked);

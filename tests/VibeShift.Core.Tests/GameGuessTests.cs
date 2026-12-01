@@ -33,38 +33,65 @@ public class GameGuessTests
     [Fact]
     public void Nor_is_one_the_user_said_is_not_a_game() => Assert.False(Unknown(Hades, not: [Hades]));
 
+    // A program that runs other people's programs is never the game itself. A yes to "Was python a game?" would put
+    // python.exe on My games, and from then on every script, test run and MCP server would start gaming mode
+    // (2026-11-30 review).
+    [Theory]
+    [InlineData(@"C:\Python312\python.exe")]
+    [InlineData(@"C:\Python312\pythonw.exe")]
+    [InlineData(@"C:\Program Files\Java\jdk-21\bin\javaw.exe")]
+    [InlineData(@"C:\Program Files\nodejs\node.exe")]
+    [InlineData(@"C:\Program Files\dotnet\dotnet.exe")]
+    [InlineData(@"D:\Tools\Godot_v4.3-stable_win64.exe")]
+    [InlineData(@"C:\Program Files\Unity\Hub\Editor\6000.0.1f1\Editor\Unity.exe")]
+    [InlineData(@"D:\UE_5.4\Engine\Binaries\Win64\UnrealEditor.exe")]
+    [InlineData(@"D:\Tools\love\love.exe")]
+    public void A_program_that_runs_other_programs_is_not_asked_about(string exe) => Assert.False(Unknown(exe));
+
+    private const string Celeste = @"D:\Games\Celeste\Celeste.exe";
+
+    // Looks every 3 seconds, as the app does, from one second to another. Gives back what was offered on the way.
+    private static List<string> Look(GameGuess guess, string? exe, int from, int to) =>
+        Enumerable.Range(0, (to - from) / 3 + 1).Select(i => guess.Saw(exe, T.AddSeconds(from + i * 3))).OfType<string>().ToList();
+
     [Fact]
     public void It_is_offered_after_a_minute_in_front_and_only_once()
     {
         var guess = new GameGuess();
-        Assert.Null(guess.Saw(Hades, T));
-        Assert.Null(guess.Saw(Hades, T.AddSeconds(59)));
-        Assert.Equal(Hades, guess.Saw(Hades, T.AddSeconds(60)));
-        Assert.Null(guess.Saw(Hades, T.AddSeconds(63)));
-        Assert.Null(guess.Saw(null, T.AddSeconds(66)));
-        Assert.Null(guess.Saw(Hades, T.AddSeconds(100)));
-        Assert.Null(guess.Saw(Hades, T.AddSeconds(200))); // a second minute in front doesn't ask again
+        Assert.Empty(Look(guess, Hades, 0, 57));
+        Assert.Equal([Hades], Look(guess, Hades, 60, 63));
+        Assert.Empty(Look(guess, Hades, 66, 300)); // more minutes in front don't ask again
+        Assert.Empty(Look(guess, null, 303, 306));
+        Assert.Empty(Look(guess, Hades, 309, 500)); // nor does coming back to it
     }
 
     [Fact]
     public void Looking_away_starts_the_minute_again()
     {
         var guess = new GameGuess();
-        guess.Saw(Hades, T);
-        guess.Saw(null, T.AddSeconds(30)); // alt-tabbed out, or a loading screen that wasn't full screen
-        Assert.Null(guess.Saw(Hades, T.AddSeconds(40)));
-        Assert.Null(guess.Saw(Hades, T.AddSeconds(70))); // a minute since first seen, but only 30 seconds this time
-        Assert.Equal(Hades, guess.Saw(Hades, T.AddSeconds(100)));
+        Assert.Empty(Look(guess, Hades, 0, 27));
+        Assert.Empty(Look(guess, null, 30, 36)); // alt-tabbed out, or a loading screen that wasn't full screen
+        Assert.Empty(Look(guess, Hades, 39, 96)); // over a minute since first seen, but 57 seconds this time
+        Assert.Equal([Hades], Look(guess, Hades, 99, 99));
     }
 
     [Fact]
     public void Another_program_in_front_starts_its_own_minute()
     {
         var guess = new GameGuess();
-        guess.Saw(Hades, T);
-        Assert.Null(guess.Saw(@"D:\Games\Celeste\Celeste.exe", T.AddSeconds(59)));
-        Assert.Null(guess.Saw(@"D:\Games\Celeste\Celeste.exe", T.AddSeconds(61)));
-        Assert.Equal(@"D:\Games\Celeste\Celeste.exe", guess.Saw(@"D:\Games\Celeste\Celeste.exe", T.AddSeconds(119)));
+        Assert.Empty(Look(guess, Hades, 0, 57));
+        Assert.Empty(Look(guess, Celeste, 60, 117));
+        Assert.Equal([Celeste], Look(guess, Celeste, 120, 120));
+    }
+
+    [Fact] // the looking stops (back in vibe coding mode with Auto mode off, or the PC asleep) and starts again hours
+           // later with the same program in front: 40 seconds in front then is not three hours in front now
+    public void A_gap_in_the_looking_starts_the_minute_again()
+    {
+        var guess = new GameGuess();
+        Assert.Empty(Look(guess, Hades, 0, 39));
+        Assert.Empty(Look(guess, Hades, 3 * 3600, 3 * 3600 + 57));
+        Assert.Equal([Hades], Look(guess, Hades, 3 * 3600 + 60, 3 * 3600 + 60));
     }
 
     // 1920x1080 screen. A window fills it when it covers all of it and has no title bar: a maximized window (which
