@@ -379,6 +379,26 @@ public sealed class StateTests : IDisposable
         Assert.True(new FileInfo(Path.Combine(dir, "vibeshift.log")).Length < 1024 * 1024);
     }
 
+    [Fact] // the time was written the region's own way: dots for colons in some, another calendar's year in others
+           // (Saudi Arabia's 1448 for 2026). A log is read by other people and by BugReport: one way, everywhere.
+    public void Log_writes_the_time_the_same_way_in_every_region()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("ar-SA");
+            Log.Init(dir);
+            Log.Write("hello");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+        string line = File.ReadAllLines(Path.Combine(dir, "vibeshift.log"))[^1];
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  hello$", line);
+        Assert.StartsWith(DateTime.Now.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-", line, StringComparison.Ordinal);
+    }
+
     [Fact] // text with line breaks in it (an error's message, a product name) can't pass for further log entries
     public void Log_indents_the_later_lines_of_one_entry()
     {

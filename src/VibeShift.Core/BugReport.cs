@@ -15,10 +15,12 @@ public static class BugReport
 
     // A start as Log.Write and the App write it: the time at the very beginning of the line, then these words and
     // nothing else. Text inside a message can't be one (later lines of an entry are indented).
-    private static readonly Regex Start = new(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  VibeShift \S+ started$", RegexOptions.CultureInvariant);
+    // (Dots in the time too: logs from before the time was written the same way in every region.)
+    private static readonly Regex Start = new(@"^\d{4}-\d{2}-\d{2} \d{2}[:.]\d{2}[:.]\d{2}  VibeShift \S+ started$", RegexOptions.CultureInvariant);
 
-    // Anybody's user folder, on any drive or share, up to the next backslash (so to the end of the line if none follows).
-    private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|\\\\[^\\]+)\\Users\\[^\\]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // Anybody's user folder, on any drive or share, up to the next slash (so to the end of the line if none follows).
+    // Either slash: a command line or a tool's own message may write a path the other way round.
+    private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|[\\/]{2}[^\\/]+)[\\/]Users[\\/][^\\/]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <param name="userProfile">
     /// The user's own folder (C:\Users\name). It is in most paths in the log and holds their Windows user name, which
@@ -50,14 +52,19 @@ public static class BugReport
             "Log, since VibeShift last started:",
         };
         if (cut) lines.Add("(earlier lines left out)");
-        string profile = userProfile.TrimEnd('\\');
-        var nameAsFolder = userName.Length < 2 ? null
-            : new Regex(@"\\" + Regex.Escape(userName) + @"(?=\\|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // What may follow a folder's name where a path ends: a slash, or whatever a log line puts after a path.
+        const string end = @"(?=[\\/\]\)""',;:\s]|$)";
+        const RegexOptions anyCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        string profile = userProfile.TrimEnd('\\', '/');
+        // The known folder, whole (not the start of a longer name next to it), with either slash.
+        var known = profile.Length < 4 ? null
+            : new Regex(string.Join(@"[\\/]", profile.Split('\\', '/').Select(Regex.Escape)) + end, anyCase);
+        var nameAsFolder = userName.Length == 0 ? null : new Regex(@"([\\/])" + Regex.Escape(userName) + end, anyCase);
         lines.AddRange(log.Select(line =>
         {
-            if (profile.Length >= 4) line = line.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
-            line = UserFolder.Replace(line, "%USERPROFILE%");
-            return nameAsFolder?.Replace(line, @"\%USERNAME%") ?? line;
+            line = UserFolder.Replace(line, "%USERPROFILE%"); // by shape first: it takes a whole folder name, short (NAME~1) or long
+            if (known is not null) line = known.Replace(line, "%USERPROFILE%");
+            return nameAsFolder?.Replace(line, "$1%USERNAME%") ?? line;
         }));
         return string.Join(Environment.NewLine, lines);
     }

@@ -26,7 +26,10 @@ public static class Log
                 // Later lines of one entry (an error's stack) are indented, so nothing inside a message can pass for
                 // an entry of its own: only a real entry starts with the time.
                 string text = Format.Plain(message).ReplaceLineEndings(Environment.NewLine + "    ");
-                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {text}{Environment.NewLine}");
+                // Invariant: by the region's own rules the colons become dots in some places and the year another
+                // calendar's in others, and this is read by other people (and by BugReport's "since the last start").
+                string time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+                File.AppendAllText(path, $"{time}  {text}{Environment.NewLine}");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

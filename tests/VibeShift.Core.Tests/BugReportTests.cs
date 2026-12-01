@@ -78,6 +78,37 @@ public class BugReportTests
         Assert.Equal(@"Game running: %USERPROFILE%\Games\x.exe", unknown[^1]);
     }
 
+    [Fact] // a path written with forward slashes (a command line, a tool's own log line) is a path all the same
+    public void Forward_slashes_are_paths_too()
+    {
+        string[] lines = ["node C:/Users/Sam/AppData/x.js", "d:/users/alex/y.exe", "D:/Sam/Games/z.exe", "//nas/Users/Sam/t.exe"];
+        string[] expected = ["node %USERPROFILE%/AppData/x.js", "%USERPROFILE%/y.exe", "D:/%USERNAME%/Games/z.exe", "%USERPROFILE%/t.exe"];
+        Assert.Equal(expected, LogOf(Report(log: lines)));
+    }
+
+    [Fact] // the name as the LAST folder of a path, with whatever comes after a path in a log line
+    public void The_name_as_the_last_folder_of_a_path_goes_too()
+    {
+        string[] lines = [@"closed [custom:d:\sam]", @"opened ""D:\Sam"" and more", @"E:\Sam, then F:\Samuel\x", @"\\?\C:\Users\SAM~1\x.exe"];
+        string[] expected = [@"closed [custom:d:\%USERNAME%]", @"opened ""D:\%USERNAME%"" and more", @"E:\%USERNAME%, then F:\Samuel\x", @"\\?\%USERPROFILE%\x.exe"];
+        Assert.Equal(expected, LogOf(Report(log: lines)));
+    }
+
+    [Fact] // a profile that is not under \Users\ is known only by its path, and a folder that merely starts the same
+           // way (Samuel next to Sam) is somebody else's: it must not come out as "%USERPROFILE%uel"
+    public void A_profile_elsewhere_is_taken_out_whole_and_nothing_that_only_starts_like_it()
+    {
+        var report = BugReport.Text("1", "w", Mode.Coding, AllOff, [@"D:\Profiles\Sam\x.exe", @"d:/profiles/sam/y.exe", @"D:\Profiles\Samuel\z.exe"], @"D:\Profiles\Sam\", "Sam");
+        Assert.Equal([@"%USERPROFILE%\x.exe", "%USERPROFILE%/y.exe", @"D:\Profiles\Samuel\z.exe"], LogOf(report.Split(Environment.NewLine)));
+    }
+
+    [Fact] // logs written before the time was always written the same way: some regions put dots in it
+    public void A_start_written_with_dots_in_the_time_still_counts()
+    {
+        string[] lines = ["2026-11-29 10.00.00  VibeShift 1.10.1 started", "old", "2026-11-30 09.00.00  VibeShift 1.11.0+abc1234 started", "new"];
+        Assert.Equal(lines[2..], LogOf(Report(log: lines)));
+    }
+
     [Fact] // the Windows user name is in most paths, and it is nobody's business in a public issue
     public void The_user_folder_is_left_out_of_every_path_whatever_its_case()
     {
