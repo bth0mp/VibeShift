@@ -18,9 +18,10 @@ public static class BugReport
     // (Dots in the time too: logs from before the time was written the same way in every region.)
     private static readonly Regex Start = new(@"^\d{4}-\d{2}-\d{2} \d{2}[:.]\d{2}[:.]\d{2}  VibeShift \S+ started$", RegexOptions.CultureInvariant);
 
-    // Anybody's user folder, on any drive or share, up to the next slash (so to the end of the line if none follows).
+    // Anybody's user folder, on any drive or share, up to the next slash or to what ends a path in a message (a
+    // colon, a quote, a bracket): a folder with nothing after it must not take the rest of the message with it.
     // Either slash: a command line or a tool's own message may write a path the other way round.
-    private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|[\\/]{2}[^\\/]+)[\\/]Users[\\/][^\\/]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex UserFolder = new(@"(?:[A-Za-z]:|[\\/]{2}[^\\/]+)[\\/]Users[\\/][^\\/\]\)""',;:]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <param name="userProfile">
     /// The user's own folder (C:\Users\name). It is in most paths in the log and holds their Windows user name, which

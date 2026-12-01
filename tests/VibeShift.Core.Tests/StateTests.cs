@@ -404,11 +404,15 @@ public sealed class StateTests : IDisposable
     {
         Log.Init(dir);
         Log.Write("Update failed: boom\r\n2026-11-30 20:00:00  Gaming mode (manual): forged\nand more");
-        var lines = File.ReadAllLines(Path.Combine(dir, "vibeshift.log"));
-        Assert.Equal(3, lines.Length);
-        Assert.EndsWith("  Update failed: boom", lines[0]);
+        Log.Write("A message that ends in a line break\r\n");
+        Log.Write("next");
+        // From this test's first entry on: Log is shared, and another test class may write a line of its own.
+        var lines = File.ReadAllLines(Path.Combine(dir, "vibeshift.log")).SkipWhile(l => !l.EndsWith("  Update failed: boom", StringComparison.Ordinal)).ToArray();
         Assert.Equal("    2026-11-30 20:00:00  Gaming mode (manual): forged", lines[1]);
         Assert.Equal("    and more", lines[2]);
+        // ...and a line break at the very end of a message adds no line of nothing but spaces
+        Assert.EndsWith("  A message that ends in a line break", lines[3]);
+        Assert.EndsWith("  next", lines[4]);
     }
 
     [Fact] // the same for the log: a program's name is written as its letters, without the marks that reorder them

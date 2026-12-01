@@ -102,6 +102,13 @@ public class BugReportTests
         Assert.Equal([@"%USERPROFILE%\x.exe", "%USERPROFILE%/y.exe", @"D:\Profiles\Samuel\z.exe"], LogOf(report.Split(Environment.NewLine)));
     }
 
+    [Fact] // a user folder with no slash after it must not take the rest of the message with it (2026-11-30 review)
+    public void A_user_folder_at_the_end_of_a_path_takes_nothing_else_with_it()
+    {
+        var log = LogOf(Report(log: [@"Couldn't read it: access denied on C:\Users\Bob: retrying D:\x", @"opened ""D:\Users\Alex"", then E:\y"]));
+        Assert.Equal([@"Couldn't read it: access denied on %USERPROFILE%: retrying D:\x", @"opened ""%USERPROFILE%"", then E:\y"], log);
+    }
+
     [Fact] // logs written before the time was always written the same way: some regions put dots in it
     public void A_start_written_with_dots_in_the_time_still_counts()
     {

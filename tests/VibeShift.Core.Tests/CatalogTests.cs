@@ -177,6 +177,18 @@ public class CatalogTests
         Assert.Equal(new string('x', 79), Format.OneLine(new string('x', 79) + "\U0001F600"));
     }
 
+    [Fact] // a name made of nothing but invisible characters cleans to nothing: a row with no label, "Playing ", and two
+           // such apps that can't be told apart when one fails to reopen (2026-11-30 review). Each falls back to
+           // something that can be read.
+    public void A_name_with_nothing_visible_in_it_falls_back_to_something_readable()
+    {
+        Assert.Equal("Unnamed app", AppCatalog.Custom("C:\\T\\\u200B\u200B.exe").Name);
+        Assert.Equal("A game", VibeShift.Core.Games.GameRules.DisplayName("D:\\Games\\\u200B.exe", []));
+        Assert.Equal("Steam app 1422450", VibeShift.Core.Games.GameLibraries.ParseSteamAppManifest(
+            "\"AppState\"\n{\n\"appid\" \"1422450\"\n\"name\" \"\u200B\"\n\"StateFlags\" \"4\"\n\"installdir\" \"Deadlock\"\n}")!.Name);
+        Assert.Equal("Fortnite", VibeShift.Core.Games.GameLibraries.ParseEpicGame("{\"AppName\": \"Fortnite\", \"DisplayName\": \"\\u200B\"}")!.Name);
+    }
+
     [Fact] // a name is one line, however it was written: an exe's product name can hold anything, line breaks included
     public void A_name_is_cleaned_to_one_line_where_it_is_made()
     {

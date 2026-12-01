@@ -97,6 +97,13 @@ try {
     Check '...and started again, it has nothing new to say' ((Logged 'started') -and -not (Logged 'Updated from'))
     Show-Log
     Stop-Copy $vs
+    # An older copy put back over a newer one: nothing is new to it, and it leaves the newer one's version written.
+    Remove-Item $log -ErrorAction SilentlyContinue
+    Write-Settings @{ LastRunVersion = '99.0.0' }
+    $vs = Start-Copy
+    Check '...and an older copy than the last one says nothing, and leaves that version written down' ((Logged 'started') -and -not (Logged 'Updated from') -and (& $written) -eq '99.0.0')
+    Show-Log
+    Stop-Copy $vs
     Remove-Item $session, $log -ErrorAction SilentlyContinue
 
     'Switching to gaming mode'

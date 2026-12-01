@@ -25,7 +25,7 @@ public static class Log
                 // Plain: program names and paths end up here, and a name can carry marks that reorder its letters.
                 // Later lines of one entry (an error's stack) are indented, so nothing inside a message can pass for
                 // an entry of its own: only a real entry starts with the time.
-                string text = Format.Plain(message).ReplaceLineEndings(Environment.NewLine + "    ");
+                string text = Format.Plain(message).TrimEnd().ReplaceLineEndings(Environment.NewLine + "    ");
                 // Invariant: by the region's own rules the colons become dots in some places and the year another
                 // calendar's in others, and this is read by other people (and by BugReport's "since the last start").
                 string time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);

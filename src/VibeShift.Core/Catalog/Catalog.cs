@@ -91,8 +91,12 @@ public static class AppCatalog
         {
             // keep the file name
         }
-        // OneLine: a product name is whatever the exe's author wrote, line breaks and invisible marks included.
-        return new("custom:" + exePath.ToLowerInvariant(), Format.OneLine(name), EntryKind.Custom, [Path.GetFileNameWithoutExtension(exePath)],
+        // OneLine: a product name is whatever the exe's author wrote, line breaks and invisible marks included. One
+        // made of nothing else cleans to nothing: then the file's name, and failing that a name that at least reads.
+        string shown = Format.OneLine(name);
+        if (shown.Length == 0) shown = Format.OneLine(Path.GetFileNameWithoutExtension(exePath));
+        if (shown.Length == 0) shown = "Unnamed app";
+        return new("custom:" + exePath.ToLowerInvariant(), shown, EntryKind.Custom, [Path.GetFileNameWithoutExtension(exePath)],
             true, true, "#8b5cf6", PathContains: [exePath]);
     }
 

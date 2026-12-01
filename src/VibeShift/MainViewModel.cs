@@ -477,6 +477,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         string now = Current.ToString(3);
         // Settings that couldn't be read are defaults: nothing to compare with, and not to be saved over the real ones.
         if (demo || store.SettingsUnread || Settings.LastRunVersion == now) return;
+        // An older copy put back over a newer one: nothing is new, and a save from here would drop the settings only
+        // the newer one knows (2026-11-30 review). Its version stays written down.
+        if (System.Version.TryParse(Settings.LastRunVersion, out var last) && last > System.Version.Parse(now)) return;
         WhatsNewUrl = Updater.WhatsNewUrl(Settings.LastRunVersion, Current, justUpdated);
         if (WhatsNewUrl is not null) Log.Write($"Updated from {Settings.LastRunVersion ?? "an earlier version"} to {now}: Home offers what's new");
         Settings.LastRunVersion = now;

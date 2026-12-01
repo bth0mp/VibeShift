@@ -62,7 +62,7 @@ public static partial class GameLibraries
             ? DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime
             : DateTime.MinValue;
         // InstallDir is Steam's folder name here; InstalledGames puts the library's path in front of it.
-        return new InstalledGame("steam:" + appId, Format.OneLine(name), "steam://rungameid/" + appId, lastPlayed, values.GetValueOrDefault("installdir"));
+        return new InstalledGame("steam:" + appId, Format.OneLine(name) is { Length: > 0 } shown ? shown : "Steam app " + appId, "steam://rungameid/" + appId, lastPlayed, values.GetValueOrDefault("installdir"));
     }
 
     /// <summary>An installed Epic game from its .item manifest, launched through the Epic launcher; null for engines and tools.</summary>
@@ -78,7 +78,9 @@ public static partial class GameLibraries
                 return null;
             if (Get("AppName") is not { } app) return null;
             string id = Get("CatalogNamespace") is { } ns && Get("CatalogItemId") is { } item ? $"{ns}%3A{item}%3A{app}" : app;
-            return new InstalledGame("epic:" + app, Format.OneLine(Get("DisplayName") ?? app),
+            string shown = Format.OneLine(Get("DisplayName") ?? "");
+            if (shown.Length == 0) shown = Format.OneLine(app);
+            return new InstalledGame("epic:" + app, shown.Length > 0 ? shown : "Epic game",
                 $"com.epicgames.launcher://apps/{id}?action=launch&silent=true", DateTime.MinValue,
                 Get("InstallLocation") is { Length: > 0 } dir ? NormalizeDir(dir) : null);
         }
