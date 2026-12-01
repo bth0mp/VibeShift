@@ -580,6 +580,26 @@ public static class GpuHolder {
     Check '...and choosing Automatic again ends a pause too' ($paused -and (Wait-Until 5 { -not (& $saved).AutoPausedUntilUtc }) -and (& $saved).AutoMode -eq $true)
     Stop-Copy $vs
 
+    'Pause for 1 hour, in the window'
+    Stop-IfGame
+    # With the window open its bindings are live. Choosing the choice already made ends a pause, so a control that
+    # wrote its own value back (on a page change, on a refresh) would end one without anyone asking: look for that.
+    Reset; Write-Settings @{ AutoMode = $true; AutoPausedUntilUtc = [DateTime]::UtcNow.AddMinutes(50).ToString('o') }
+    $vs = Start-Copy @()
+    $until = { (Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).AutoPausedUntilUtc }
+    $sees = { param($name) try { [bool](Find $vs.Id $name 5) } catch { $false } }
+    $page = { param($name) (Find $vs.Id $name).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 2 }
+    Check 'Home shows a pause, with the way out of it' ((& $sees 'Resume: end the pause now') -and [bool](& $until))
+    foreach ($name in 'Settings', 'Apps', 'Vibe', 'Settings', 'Home') { & $page $name }
+    Start-Sleep 8 # a few polls and refreshes
+    Check '...and it stays on through every page and a few refreshes' ([bool](& $until) -and -not (Logged 'no longer paused') -and -not (Logged 'the pause is over'))
+    & $page 'Settings'
+    Click (Find $vs.Id 'Resume: end the pause now')
+    Check 'Resume in Settings ends it, and Pause for 1 hour is offered again' ((Wait-Until 5 { -not (& $until) }) -and (Logged 'no longer paused') -and (& $sees 'Pause for 1 hour'))
+    Click (Find $vs.Id 'Pause for 1 hour')
+    Check '...which sets it again' (Wait-Until 5 { [bool](& $until) })
+    Stop-Copy $vs
+
     'Ask me'
     Stop-IfGame
     Reset; Write-Settings @{ AskOnGameStart = $true; MyGames = @($charmap) }
