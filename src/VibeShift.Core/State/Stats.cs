@@ -6,18 +6,21 @@ public sealed record GamingRecord(DateTime StartedUtc, DateTime EndedUtc, long F
 public static class Stats
 {
     /// <summary>
-    /// The welcome back after gaming: "You played Deadlock for 1 h 12 m. Opened Claude, Cursor." With no game seen,
-    /// the time alone; under a minute, no time at all.
+    /// The welcome back after gaming: "1 h 12 m in gaming mode, playing Deadlock. Opened Claude, Cursor." The time is
+    /// the time in gaming mode (a game may have run for a part of it); with no game seen, the time alone; under a
+    /// minute, or for a session from another day (the PC was shut down in gaming mode), no time at all.
+    /// What went wrong comes first: a notification is cut off at 255 characters, and that part must not be lost.
     /// </summary>
     public static string WelcomeBack(TimeSpan lasted, IReadOnlyList<string> played, IReadOnlyList<string> opened, IReadOnlyList<string> failed, bool servicesStillPaused)
     {
-        string time = lasted < TimeSpan.FromMinutes(1) ? ""
-            : played.Count > 0 ? $"You played {string.Join(" and ", played)} for {Format.Duration(lasted)}. "
-            : $"Gaming mode lasted {Format.Duration(lasted)}. ";
-        return time
-            + (opened.Count > 0 ? "Opened " + string.Join(", ", opened) + "." : "Your apps are ready.")
-            + (failed.Count > 0 ? " Couldn't open " + string.Join(", ", failed) + "." : "")
-            + (servicesStillPaused ? " Windows services are still paused: restart them in Settings." : "");
+        var said = new List<string>();
+        if (failed.Count > 0) said.Add("Couldn't open " + string.Join(", ", failed) + ".");
+        if (servicesStillPaused) said.Add("Windows services are still paused: restart them in Settings.");
+        if (lasted >= TimeSpan.FromMinutes(1) && lasted <= TimeSpan.FromHours(24))
+            said.Add(Format.Duration(lasted) + " in gaming mode" + (played.Count > 0 ? ", playing " + string.Join(" and ", played) : "") + ".");
+        if (opened.Count > 0) said.Add("Opened " + string.Join(", ", opened) + ".");
+        else if (failed.Count == 0) said.Add("Your apps are ready.");
+        return string.Join(" ", said);
     }
 
     /// <summary>"Last 7 days: 3 sessions · 4.2 GB freed · 5 h 10 m in gaming mode", or "" when there were none.</summary>

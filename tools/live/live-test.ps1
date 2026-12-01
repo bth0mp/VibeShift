@@ -371,9 +371,16 @@ try {
     # The link writes the clipboard. What was on it is put back afterwards; if that is something this script can't put
     # back (a picture, files), or the clipboard can't be read at all (Windows blocks it while the PC is locked), the
     # link is not clicked.
+    Add-Type -AssemblyName System.Windows.Forms
     $before = $null; $clipboard = 'text'
-    try { $before = Get-Clipboard -Raw; if ((Get-Clipboard -Format Image) -or (Get-Clipboard -Format FileDropList)) { $clipboard = 'other' } } catch { $clipboard = 'unreadable' }
-    if ($clipboard -eq 'other') { '  note  the clipboard holds something other than text, which could not be put back: the link was not clicked' }
+    try {
+        # Plain text can be put back as it was. Anything richer (formatted text, cells, a picture, files) can't.
+        $data = [System.Windows.Forms.Clipboard]::GetDataObject()
+        $formats = @(); if ($data) { $formats = @($data.GetFormats()) }
+        if (@($formats | Where-Object { 'Text', 'UnicodeText', 'System.String', 'OEMText', 'Locale' -notcontains $_ }).Count -gt 0) { $clipboard = 'other' }
+        else { $before = Get-Clipboard -Raw }
+    } catch { $clipboard = 'unreadable' }
+    if ($clipboard -eq 'other') { '  note  the clipboard holds something other than plain text, which could not be put back: the link was not clicked' }
     elseif ($clipboard -eq 'unreadable') { '  note  the clipboard could not be read (Windows blocks it while the PC is locked): the link was not clicked' }
     else {
         # A switch there and back first, so the log has a path in it (the stand-in's, under the user folder).
@@ -390,7 +397,9 @@ try {
             Click (Find $vs.Id 'Copy details for a bug report')
             $copied = Wait-Until 5 { try { (Get-Clipboard -Raw) -like 'VibeShift *' } catch { $false } }
             $text = [string](Get-Clipboard -Raw)
-        } finally { Set-Clipboard -Value $before }
+        } finally {
+            if ([string]::IsNullOrEmpty($before)) { try { [System.Windows.Forms.Clipboard]::Clear() } catch { } } else { Set-Clipboard -Value $before }
+        }
         Check 'the link copies the build, the Windows version, the mode, the settings and the log' ($copied -and $text -match '(?m)^Windows \d' -and $text -match '(?m)^In vibe coding mode\r?$' -and $text -match '(?m)^On: Auto mode' -and $text -match 'VibeShift \S+ started' -and $text -match 'Gaming mode \(manual\)')
         Check '...with the user folder taken out of the paths' ($text -match '%USERPROFILE%' -and $text -notmatch [regex]::Escape($env:USERPROFILE) -and $text -notmatch ('\\' + [regex]::Escape($env:USERNAME) + '\\'))
         $said = $false; try { $said = [bool](Find $vs.Id 'Copied. Paste it into your report' 5) } catch { }

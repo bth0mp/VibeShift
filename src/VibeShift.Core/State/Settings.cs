@@ -11,6 +11,13 @@ public sealed class Settings
     /// <summary>0 = written by 1.0.0 (or new). 2 = 1.0.1+, where Microsoft 365 Copilot got its own row.</summary>
     public int SchemaVersion { get; set; }
 
+    /// <summary>
+    /// Whatever settings.json holds that this version doesn't know: a newer version's settings. Kept and written back
+    /// as they were, so going back a version for a while doesn't cost them.
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FromANewerVersion { get; set; }
+
     public ThemeChoice Theme { get; set; } = ThemeChoice.System;
 
     /// <summary>Entry id -> on/off. Missing ids use the entry's default.</summary>

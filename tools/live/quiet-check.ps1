@@ -40,11 +40,15 @@ Add-Type -OutputAssembly $openMe -OutputType WindowsApplication -TypeDefinition 
 # job (a terminal's, an AI app's, a CI runner's), so that what it opens isn't tied to them. With no desktop shell (a
 # build machine) Explorer starts nothing, and the checks that open or reopen a program can't pass: they are left out,
 # and said to be. Everything else (closing, switching, Auto mode's decisions) is checked all the same.
-Start-Process (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList "`"$openMe`""
-$canOpen = Wait-Until 12 { (Mine 'QuietGameApp').Count -gt 0 }
-Start-Sleep 1
-Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
-if (-not $canOpen) { 'note  Explorer starts no program here (no desktop shell?): the checks that open or reopen one are left out' }
+# Asked inside the try below, so that Ctrl+C in the middle of it still cleans up.
+function Test-CanOpen {
+    Start-Process (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList "`"$openMe`""
+    $can = Wait-Until 12 { (Mine 'QuietGameApp').Count -gt 0 }
+    Start-Sleep 1
+    Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
+    if (-not $can) { Write-Host 'note  Explorer starts no program here (no desktop shell?): the checks that open or reopen one are left out' }
+    $can
+}
 
 $ids = [regex]::Matches((Get-Content (Join-Path $repo 'src\VibeShift.Core\Catalog\Catalog.cs') -Raw), 'new\("([a-z0-9-]+)",') | ForEach-Object { $_.Groups[1].Value }
 if ($ids.Count -eq 0) { throw 'No catalog rows found to switch off' }
@@ -79,6 +83,7 @@ $env:VIBESHIFT_DATA = $dir
 $env:VIBESHIFT_QUIET = '1'
 $vs = $null
 try {
+    $canOpen = Test-CanOpen
     'Starting up, already in gaming mode'
     Write-Settings
     [ordered]@{ StartedUtc = [DateTime]::UtcNow.AddMinutes(-1).ToString('o'); Automatic = $false; Closed = @(); ClosedEntryIds = @() } |
@@ -100,7 +105,7 @@ try {
         ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
     $vs = Start-Copy
     & $exe --coding
-    Check 'the welcome back names the game and how long it was' ((Wait-Until 30 { -not (Test-Path $session) }) -and (Wait-Until 10 { LoggedLike 'Back to vibe coding: You played QuietGame( and .+)? for 1 h 3\d m\. Your apps are ready\.' }))
+    Check 'the welcome back says how long it was and names the game' ((Wait-Until 30 { -not (Test-Path $session) }) -and (Wait-Until 10 { LoggedLike 'Back to vibe coding: 1 h 3\d m in gaming mode, playing QuietGame( and .+)?\. Your apps are ready\.' }))
     Show-Log
     Stop-Copy $vs
     Remove-Item $session, $log -ErrorAction SilentlyContinue

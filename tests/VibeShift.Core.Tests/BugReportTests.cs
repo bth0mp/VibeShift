@@ -118,6 +118,13 @@ public class BugReportTests
         Assert.Equal([@"%USERPROFILE%\z.exe", @"E:\%USERNAME%\w.exe"], LogOf(own.Split(Environment.NewLine)));
     }
 
+    [Fact] // a path at the end of a sentence: the full stop after it is not part of a file name
+    public void A_folder_at_the_end_of_a_sentence_is_taken_out_too()
+    {
+        var report = BugReport.Text("1", "w", Mode.Coding, AllOff, [@"Couldn't open D:\Profiles\Sam.", @"see E:\Sam. Then D:\Other\Sam.exe"], @"D:\Profiles\Sam", "Sam");
+        Assert.Equal([@"Couldn't open %USERPROFILE%.", @"see E:\%USERNAME%. Then D:\Other\Sam.exe"], LogOf(report.Split(Environment.NewLine)));
+    }
+
     [Fact] // logs written before the time was always written the same way: some regions put dots in it
     public void A_start_written_with_dots_in_the_time_still_counts()
     {

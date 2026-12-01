@@ -56,7 +56,7 @@ public static class BugReport
         };
         if (cut) lines.Add("(earlier lines left out)");
         // What may follow a folder's name where a path ends: a slash, or whatever a log line puts after a path.
-        const string end = @"(?=[\\/\]\)""',;:\s]|$)";
+        const string end = @"(?=[\\/\]\)""',;:\s]|\.(?:\s|$)|$)"; // a full stop too, when it ends a sentence and not a file name
         const RegexOptions anyCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
         string profile = userProfile.TrimEnd('\\', '/');
         // The known folder, whole (not the start of a longer name next to it), with either slash.

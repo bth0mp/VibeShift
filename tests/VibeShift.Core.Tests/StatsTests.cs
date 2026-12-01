@@ -29,15 +29,20 @@ public sealed class StatsTests : IDisposable
     [Fact]
     public void Welcome_back_says_what_was_played_and_for_how_long()
     {
-        Assert.Equal("You played Deadlock for 1 h 12 m. Opened Claude, Cursor.",
+        // The time is the time in gaming mode, which is what is known: a game may have run for ten minutes of it.
+        Assert.Equal("1 h 12 m in gaming mode, playing Deadlock. Opened Claude, Cursor.",
             Stats.WelcomeBack(TimeSpan.FromMinutes(72), ["Deadlock"], ["Claude", "Cursor"], [], servicesStillPaused: false));
-        Assert.Equal("You played Deadlock and Hades for 45 m. Your apps are ready.",
+        Assert.Equal("45 m in gaming mode, playing Deadlock and Hades. Your apps are ready.",
             Stats.WelcomeBack(TimeSpan.FromMinutes(45), ["Deadlock", "Hades"], [], [], false));
     }
 
+    [Fact] // shut down in gaming mode at night, started the next day: nobody was gaming for 26 hours
+    public void Welcome_back_leaves_the_time_out_for_a_session_from_another_day() =>
+        Assert.Equal("Opened Claude.", Stats.WelcomeBack(TimeSpan.FromHours(26), ["Deadlock"], ["Claude"], [], false));
+
     [Fact] // no game was seen (one VibeShift can't recognise, or none at all): the time alone
     public void Welcome_back_gives_the_time_alone_when_no_game_was_seen() =>
-        Assert.Equal("Gaming mode lasted 45 m. Opened Claude.", Stats.WelcomeBack(TimeSpan.FromMinutes(45), [], ["Claude"], [], false));
+        Assert.Equal("45 m in gaming mode. Opened Claude.", Stats.WelcomeBack(TimeSpan.FromMinutes(45), [], ["Claude"], [], false));
 
     [Fact] // there and straight back: "for 0 m" would be silly. Nor after a clock that went backwards.
     public void Welcome_back_leaves_the_time_out_under_a_minute()
@@ -46,10 +51,13 @@ public sealed class StatsTests : IDisposable
         Assert.Equal("Your apps are ready.", Stats.WelcomeBack(TimeSpan.FromMinutes(-5), [], [], [], false));
     }
 
-    [Fact]
-    public void Welcome_back_still_says_what_went_wrong() =>
-        Assert.Equal("You played Deadlock for 2 m. Opened Claude. Couldn't open Cursor. Windows services are still paused: restart them in Settings.",
+    [Fact] // first, because a notification is cut off at 255 characters and this is the part that must not be lost
+    public void Welcome_back_says_what_went_wrong_first()
+    {
+        Assert.Equal("Couldn't open Cursor. Windows services are still paused: restart them in Settings. 2 m in gaming mode, playing Deadlock. Opened Claude.",
             Stats.WelcomeBack(TimeSpan.FromMinutes(2), ["Deadlock"], ["Claude"], ["Cursor"], servicesStillPaused: true));
+        Assert.Equal("Couldn't open Cursor.", Stats.WelcomeBack(TimeSpan.FromSeconds(40), [], [], ["Cursor"], false)); // not "Your apps are ready" then
+    }
 
     [Fact]
     public void Week_is_empty_without_recent_sessions() =>

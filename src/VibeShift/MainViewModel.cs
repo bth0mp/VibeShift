@@ -83,6 +83,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool HasNotGames => NotGames.Count > 0;
 
     private IReadOnlyList<string> playingPaths = [];
+    private IReadOnlyList<string> playingNames = [];
 
     /// <summary>"Playing Deadlock" on Home while gaming: proof VibeShift sees the game it will switch back after.</summary>
     public string PlayingText { get; private set; } = "";
@@ -97,11 +98,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var paths = games.Select(g => g.Path).ToList();
         if (paths.SequenceEqual(playingPaths, StringComparer.OrdinalIgnoreCase)) return;
         playingPaths = paths;
-        PlayingText = games.Count == 0 ? "" : "Playing " + string.Join(" and ", games.Select(g => g.Name).Distinct());
-        // For the welcome back. Kept with the session in memory: it is written out with the session's next save, if
-        // there is one, and a restart mid-session only costs the names (the time is still said).
+        playingNames = games.Select(g => g.Name).Distinct().ToList();
+        PlayingText = games.Count == 0 ? "" : "Playing " + string.Join(" and ", playingNames);
+        // For the welcome back. In memory only: nothing saves the session again once the switch is done, so a restart
+        // mid-session costs the names (the time is still said).
         if (session is { } gaming)
-            foreach (var name in games.Select(g => g.Name).Distinct().Where(n => !gaming.Played.Contains(n)).Take(Math.Max(0, 3 - gaming.Played.Count)).ToList())
+            foreach (var name in playingNames.Where(n => !gaming.Played.Contains(n)).Take(Math.Max(0, 3 - gaming.Played.Count)).ToList())
                 gaming.Played.Add(name);
         Raise(nameof(PlayingText));
         Raise(nameof(IsPlaying));
@@ -116,6 +118,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Log.Write("Not a game: " + path);
         }
         Raise(nameof(HasNotGames));
+        session?.Played.RemoveAll(playingNames.Contains); // not a game: not something "played" either, in the welcome back
         SetPlaying([]);
         SaveSettings(); // rebuilds the game watcher without it
         NotAGameMarked?.Invoke();
@@ -490,8 +493,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         string now = Current.ToString(3);
         // Settings that couldn't be read are defaults: nothing to compare with, and not to be saved over the real ones.
         if (demo || store.SettingsUnread || Settings.LastRunVersion == now) return;
-        // An older copy put back over a newer one: nothing is new, and a save from here would drop the settings only
-        // the newer one knows (2026-11-30 review). Its version stays written down.
+        // An older copy put back over a newer one: nothing is new to it, and the newer one's version stays written
+        // down for when it comes back. (The newer one's own settings survive this copy's saves: see Settings.FromANewerVersion.)
         if (System.Version.TryParse(Settings.LastRunVersion, out var last) && last > System.Version.Parse(now)) return;
         WhatsNewUrl = Updater.WhatsNewUrl(Settings.LastRunVersion, Current, justUpdated);
         if (WhatsNewUrl is not null) Log.Write($"Updated from {Settings.LastRunVersion ?? "an earlier version"} to {now}: Home offers what's new");

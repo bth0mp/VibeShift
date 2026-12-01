@@ -47,6 +47,22 @@ public sealed class StateTests : IDisposable
         Assert.Equal(new[] { @"custom:c:\obs\obs64.exe" }, Store().LoadSession()!.OpenedForGame);
     }
 
+    [Fact] // an older copy put back over a newer one saves what it knows. What it doesn't know (the newer one's settings)
+           // must come through that save untouched, or going back a version costs them (2026-11-30 review).
+    public void Settings_from_a_newer_version_survive_a_save_by_this_one()
+    {
+        var path = Path.Combine(dir, "settings.json");
+        File.WriteAllText(path, "{\"ForceCloseSeconds\": 10, \"SomethingNewer\": {\"On\": true}, \"AnotherNewOne\": 7}");
+        var store = Store();
+        var s = store.LoadSettings();
+        s.ForceCloseSeconds = 15;
+        store.SaveSettings(s.Clone()); // through a copy too, as background work takes one
+        string saved = File.ReadAllText(path);
+        Assert.Contains("\"SomethingNewer\"", saved, StringComparison.Ordinal);
+        Assert.Contains("\"AnotherNewOne\": 7", saved, StringComparison.Ordinal);
+        Assert.Equal(15, Store().LoadSettings().ForceCloseSeconds);
+    }
+
     [Fact] // "Was X a game?": what waits for an answer survives a restart; a hand-edited null does not
     public void Game_guesses_are_saved_and_a_null_is_dropped()
     {
@@ -396,7 +412,7 @@ public sealed class StateTests : IDisposable
         {
             System.Globalization.CultureInfo.CurrentCulture = before;
         }
-        string line = File.ReadAllLines(Path.Combine(dir, "vibeshift.log"))[^1];
+        string line = File.ReadAllLines(Path.Combine(dir, "vibeshift.log")).Last(l => l.EndsWith("  hello", StringComparison.Ordinal)); // the log is shared
         Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  hello$", line);
         Assert.StartsWith(DateTime.Now.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-", line, StringComparison.Ordinal);
     }

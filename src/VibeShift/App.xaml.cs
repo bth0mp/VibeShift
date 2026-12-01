@@ -27,6 +27,7 @@ public partial class App : Application
     private readonly AutoModeTracker tracker = new(TimeSpan.FromSeconds(10), startDelay: TimeSpan.FromSeconds(10));
     private readonly IdleReminder reminder = new(TimeSpan.FromHours(2));
     private readonly GameGuess guess = new();
+    private string loggedLeftAlone = ""; // the games last said, in the log, to be left alone by Auto mode
     private readonly DateTime startedUtc = DateTime.UtcNow;
     private readonly long startedTick = Environment.TickCount64;
 
@@ -198,6 +199,7 @@ public partial class App : Application
             loggedGames = [];
             vm.SetPlaying([]);
             vm.SetGamesLeftAlone([]); // looked at again on the next poll, for the new mode
+            loggedLeftAlone = "";
             if (!automatic) tracker.ManualSwitch(mode, vm.CurrentGamePids, vm.Settings.ReturnWhenGameCloses);
             // Auto mode's start failed: leave that game alone, or the countdown comes round again every few seconds.
             else if (!changed && mode == Mode.Coding) tracker.CancelStart(vm.CurrentGamePids);
@@ -526,10 +528,16 @@ public partial class App : Application
                     alive: alive, askOnly: ask);
                 // Auto mode on, a game running and nothing happening: Home says why, and the log does once.
                 bool alone = !gaming && s.AutoMode && action == AutoAction.None && tracker.LeavingAlone(vm.CurrentGamePids);
+                // By its process name when its path can't be read just now (anti-cheat): the line must not come and go.
                 IReadOnlyList<string> spared = alone
-                    ? found.Where(g => g.Path is not null).Select(g => GameRules.DisplayName(g.Path!, vm.GameRoots)).Distinct().ToList() : [];
-                if (vm.SetGamesLeftAlone(spared))
-                    Log.Write($"Auto mode: leaving {string.Join(" and ", spared)} alone until {(spared.Count == 1 ? "it closes" : "they close")} (you switched back, or kept your apps open)");
+                    ? found.Select(g => g.Path is { } path ? GameRules.DisplayName(path, vm.GameRoots) : g.Name).Distinct().ToList() : [];
+                string sparedNames = string.Join(" and ", spared);
+                // In the log once for the same games: one drops out of sight for a poll between its splash and its window.
+                if (vm.SetGamesLeftAlone(spared) && sparedNames != loggedLeftAlone)
+                {
+                    loggedLeftAlone = sparedNames;
+                    Log.Write($"Auto mode: leaving {sparedNames} alone until {(spared.Count == 1 ? "it closes" : "they close")}");
+                }
                 if (action == AutoAction.StartSoon)
                     AnnounceAutoStart(found.FirstOrDefault(g => g.Path is not null).Path, vm.CurrentGamePids);
                 else if (action == AutoAction.Ask)
