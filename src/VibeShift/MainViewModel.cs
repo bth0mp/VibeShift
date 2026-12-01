@@ -1373,6 +1373,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Settings.GameGuesses.Add(@"D:\Games\Hades\Hades.exe");
             RaiseGameGuess();
             WhatsNewUrl = "https://github.com/bth0mp/VibeShift/releases"; // the link after an update, in the same picture
+            SetGamesLeftAlone(["Deadlock"]); // and the line about a game Auto mode is leaving alone: Home at its fullest
         }
         // Read on a worker thread, as a refresh does, so a render shows what the running app would.
         if (iconNames is not null) icons = Task.Run(() => iconNames.ToDictionary(kv => kv.Key, kv => AppIcons.For(kv.Value))).Result;
