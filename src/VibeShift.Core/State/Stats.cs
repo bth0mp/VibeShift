@@ -8,7 +8,7 @@ public static class Stats
     /// <summary>
     /// The welcome back after gaming: "1 h 12 m in gaming mode, playing Deadlock. Opened Claude, Cursor." The time is
     /// the time in gaming mode (a game may have run for a part of it); with no game seen, the time alone; under a
-    /// minute, or for a session from another day (the PC was shut down in gaming mode), no time at all.
+    /// minute, or for a session from another day (the PC was shut down in gaming mode), no time: "Played Deadlock.".
     /// What went wrong comes first: a notification is cut off at 255 characters, and that part must not be lost.
     /// </summary>
     public static string WelcomeBack(TimeSpan lasted, IReadOnlyList<string> played, IReadOnlyList<string> opened, IReadOnlyList<string> failed, bool servicesStillPaused)
@@ -18,6 +18,8 @@ public static class Stats
         if (servicesStillPaused) said.Add("Windows services are still paused: restart them in Settings.");
         if (lasted >= TimeSpan.FromMinutes(1) && lasted <= TimeSpan.FromHours(24))
             said.Add(Format.Duration(lasted) + " in gaming mode" + (played.Count > 0 ? ", playing " + string.Join(" and ", played) : "") + ".");
+        else if (played.Count > 0)
+            said.Add("Played " + string.Join(" and ", played) + "."); // no time to give, but the game is still worth a word
         if (opened.Count > 0) said.Add("Opened " + string.Join(", ", opened) + ".");
         else if (failed.Count == 0) said.Add("Your apps are ready.");
         return string.Join(" ", said);

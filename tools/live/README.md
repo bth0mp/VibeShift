@@ -7,8 +7,8 @@ PowerShell 5.1 (`powershell.exe`; they compile small stand-in programs with `Add
 | Script | What it is for | Shows anything? | How long |
 |---|---|---|---|
 | `..\render-all.ps1` | Every page, every theme, drawn to PNG files. Fails on a page that can't be built or a binding that finds nothing. | No | 1.5 min |
-| `quiet-check.ps1` | Switching for real: the command line, Auto mode from a game starting to its closing, Ask me, the pause, the welcome back, starting up after an update. | No: tray only, stand-ins with no window, notifications go to the log | 9 min |
-| `live-test.ps1` | Everything that needs a window: apps that ask before closing, the tray menus, the quit dialog, what a screen reader hears, Home's lines, the freed graphics memory. | Yes: small windows, tray menus, one dialog | 12 min |
+| `quiet-check.ps1` | Switching for real: the command line, Auto mode from a game starting to its closing, Ask me, the pause, the welcome back, starting up after an update. | No: tray only, stand-ins with no window, notifications go to the log | about 10 min |
+| `live-test.ps1` | Everything that needs a window: apps that ask before closing, the tray menus, the quit dialog, what a screen reader hears, Home's lines, the freed graphics memory. | Yes: small windows, tray menus, one dialog | about 13 min |
 
 CI runs the first two on every push (`quiet-check.ps1` as a step that warns instead of failing the build).
 
@@ -17,8 +17,9 @@ CI runs the first two on every push (`quiet-check.ps1` as a step that warns inst
 - Every copy they start gets its own data folder (`VIBESHIFT_DATA`), which also gives it its own single-instance
   lock: it runs next to your VibeShift and never reads or writes `%APPDATA%\VibeShift`.
 - In that folder every built-in row is switched off. The only programs closed and opened are stand-ins the script
-  builds into its own temp folder, and Windows' Character Map. A row added to the catalog and not to the script's
-  list stops the script before anything starts.
+  builds into its own temp folder, and Windows' Character Map. A row added to the catalog later is switched off too:
+  `quiet-check.ps1` reads the rows from the catalog itself, and `live-test.ps1` stops before anything starts if the
+  catalog has a row its own list doesn't.
 - `live-test.ps1` refuses to run while a game is running, and looks again before every part: its windows must not
   come up over a game. `quiet-check.ps1` may run during a game; it leaves out the parts a real game would disturb.
 

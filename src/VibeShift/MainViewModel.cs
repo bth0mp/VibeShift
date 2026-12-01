@@ -741,6 +741,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception e)
         {
             Log.Write("Vibe page action failed: " + e.Message);
+            if (open) failedToOpen = targets.Select(r => r.Name).ToList(); // nothing is known to have opened: don't announce that it did
         }
         finally
         {

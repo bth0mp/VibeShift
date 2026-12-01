@@ -36,9 +36,14 @@ public sealed class StatsTests : IDisposable
             Stats.WelcomeBack(TimeSpan.FromMinutes(45), ["Deadlock", "Hades"], [], [], false));
     }
 
-    [Fact] // shut down in gaming mode at night, started the next day: nobody was gaming for 26 hours
-    public void Welcome_back_leaves_the_time_out_for_a_session_from_another_day() =>
-        Assert.Equal("Opened Claude.", Stats.WelcomeBack(TimeSpan.FromHours(26), ["Deadlock"], ["Claude"], [], false));
+    [Fact] // shut down in gaming mode at night, started the next day: nobody was gaming for 26 hours. What was played
+           // is still worth saying (2026-11-30 review: it had gone out with the time).
+    public void Welcome_back_leaves_the_time_out_for_a_session_from_another_day_but_not_the_game()
+    {
+        Assert.Equal("Played Deadlock. Opened Claude.", Stats.WelcomeBack(TimeSpan.FromHours(26), ["Deadlock"], ["Claude"], [], false));
+        Assert.Equal("Played Deadlock and Hades. Your apps are ready.", Stats.WelcomeBack(TimeSpan.Zero, ["Deadlock", "Hades"], [], [], false));
+        Assert.Equal("Opened Claude.", Stats.WelcomeBack(TimeSpan.Zero, [], ["Claude"], [], false));
+    }
 
     [Fact] // no game was seen (one VibeShift can't recognise, or none at all): the time alone
     public void Welcome_back_gives_the_time_alone_when_no_game_was_seen() =>
@@ -47,7 +52,7 @@ public sealed class StatsTests : IDisposable
     [Fact] // there and straight back: "for 0 m" would be silly. Nor after a clock that went backwards.
     public void Welcome_back_leaves_the_time_out_under_a_minute()
     {
-        Assert.Equal("Opened Claude.", Stats.WelcomeBack(TimeSpan.FromSeconds(40), ["Deadlock"], ["Claude"], [], false));
+        Assert.Equal("Played Deadlock. Opened Claude.", Stats.WelcomeBack(TimeSpan.FromSeconds(40), ["Deadlock"], ["Claude"], [], false));
         Assert.Equal("Your apps are ready.", Stats.WelcomeBack(TimeSpan.FromMinutes(-5), [], [], [], false));
     }
 

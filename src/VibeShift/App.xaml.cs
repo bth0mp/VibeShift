@@ -28,6 +28,10 @@ public partial class App : Application
     private readonly IdleReminder reminder = new(TimeSpan.FromHours(2));
     private readonly GameGuess guess = new();
     private string loggedLeftAlone = ""; // the games last said, in the log, to be left alone by Auto mode
+    // The pause was found over, and the games running at that moment have not been put on the leave-alone list yet.
+    // Kept until a poll gets as far as the tracker: at startup the first polls come before the game folders are
+    // known, and a poll can fail on the way (2026-11-30 review: the one poll's worth of "still paused" was lost).
+    private bool pauseEndedPending;
     private readonly DateTime startedUtc = DateTime.UtcNow;
     private readonly long startedTick = Environment.TickCount64;
 
@@ -496,7 +500,7 @@ public partial class App : Application
         try
         {
             if (window.IsVisible) await vm.RefreshAsync();
-            bool pauseEnded = vm.RefreshAutoPause();
+            pauseEndedPending |= vm.RefreshAutoPause();
             // Watch for games starting (Auto mode) or, all through gaming mode, for the game closing (Auto mode or
             // "Switch back when my game closes") and for gaming mode outliving it.
             var s = vm.Settings;
@@ -529,9 +533,10 @@ public partial class App : Application
                 // "Pause for 1 hour": nothing starts or asks, and what runs meanwhile is left alone for good. The poll that
                 // finds the pause over still counts: the games running then are the pause's games, also when it ran out
                 // while VibeShift was closed or the PC asleep and nothing was looking.
-                bool paused = vm.IsAutoPaused || pauseEnded;
+                bool paused = vm.IsAutoPaused || pauseEndedPending;
                 var action = tracker.Update(vm.CurrentGamePids, vm.Mode, Now, autoStart: s.AutoMode || ask, canSwitch: vm.CanVibeAct,
                     alive: alive, askOnly: ask, paused: paused);
+                pauseEndedPending = false; // the tracker has them now
                 // Auto mode on, a game running and nothing happening: Home says why, and the log does once.
                 // (Not while paused: Home says "Paused until ..." then, which covers every game.)
                 bool alone = !gaming && s.AutoMode && !paused && action == AutoAction.None && tracker.LeavingAlone(vm.CurrentGamePids);
@@ -557,7 +562,12 @@ public partial class App : Application
                     tray?.Notify("Still in gaming mode", "No game has run for 2 hours. Click here, then Back to vibe coding to reopen your apps.");
                 }
             }
-            else vm.SetGamesLeftAlone([]); // nothing is looking for games (Auto mode was just turned off)
+            else
+            {
+                vm.SetGamesLeftAlone([]); // nothing is looking for games (Auto mode was just turned off)
+                // Nothing to carry over once the choice is Off. (Not when it is only the game folders that aren't known yet.)
+                if (watcher is not null) pauseEndedPending = false;
+            }
         }
         catch (Exception ex)
         {
