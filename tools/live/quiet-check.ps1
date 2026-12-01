@@ -1,0 +1,97 @@
+# Checks on a real running copy that show NOTHING on screen, so they are safe to run while a game is running, when
+# live-test.ps1 refuses to: no window, no notification, no keystrokes. An isolated copy sits in the tray only (its own
+# data folder, every built-in row off, no automatic switching, no hotkeys), and its stand-in apps have no window.
+# What it can't cover, because VibeShift announces it: switching back to vibe coding (a notification), and anything
+# in the window itself. Run after `dotnet build VibeShift.sln -c Release`, with Windows PowerShell 5.1.
+$ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Run this with Windows PowerShell 5.1 (powershell.exe): it compiles its stand-in apps with Add-Type -OutputAssembly' }
+$repo = Split-Path (Split-Path $PSScriptRoot)
+$exe = Join-Path $repo 'src\VibeShift\bin\Release\net10.0-windows\VibeShift.exe'
+if (-not (Test-Path $exe)) { throw "Build first: $exe is missing" }
+
+$dir = Join-Path $env:TEMP ('vibeshift-quiet-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $dir | Out-Null
+$log = Join-Path $dir 'vibeshift.log'
+$session = Join-Path $dir 'session.json'
+$failed = New-Object System.Collections.Generic.List[string]
+function Check($name, $ok) { if ($ok) { "  ok    $name" } else { "  FAIL  $name"; $failed.Add($name) } }
+function Logged($text) { (Test-Path $log) -and [bool](Select-String -Path $log -SimpleMatch $text -Quiet) }
+function Wait-Until($seconds, [scriptblock]$condition) {
+    foreach ($i in 1..($seconds * 4)) { if (& $condition) { return $true }; Start-Sleep -Milliseconds 250 }
+    $false
+}
+# Only what this script started: the stand-ins live in its own folder.
+function Mine($name) { @(Get-Process $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" }) }
+
+# Two programs that do nothing and have no window: one for VibeShift to close, one marked Game for it to open.
+$closeMe = Join-Path $dir 'QuietCloser.exe'
+$openMe = Join-Path $dir 'QuietGameApp.exe'
+$nothing = 'public static class Quiet { public static void Main() { System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite); } }'
+Add-Type -OutputAssembly $closeMe -OutputType WindowsApplication -TypeDefinition $nothing
+Add-Type -OutputAssembly $openMe -OutputType WindowsApplication -TypeDefinition $nothing
+
+$ids = [regex]::Matches((Get-Content (Join-Path $repo 'src\VibeShift.Core\Catalog\Catalog.cs') -Raw), 'new\("([a-z0-9-]+)",') | ForEach-Object { $_.Groups[1].Value }
+if ($ids.Count -eq 0) { throw 'No catalog rows found to switch off' }
+function Write-Settings($extra = @{}) {
+    $toggles = [ordered]@{}; foreach ($i in $ids) { $toggles[$i] = $false }
+    $s = [ordered]@{ SchemaVersion = 2; Theme = 'Dark'; Toggles = $toggles; VibeApps = @(); GameApps = @(); MyGames = @()
+                     AutoMode = $false; AskOnGameStart = $false; ReturnWhenGameCloses = $false; Hotkeys = $false
+                     StartWithWindows = $false; CheckForUpdates = $false; ToldAboutTray = $true }
+    foreach ($k in $extra.Keys) { $s[$k] = $extra[$k] }
+    $s | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir 'settings.json') -Encoding UTF8
+}
+function Start-Copy {
+    $p = Start-Process $exe -ArgumentList '--tray' -PassThru
+    $null = $p.Handle
+    Start-Sleep 7
+    if ($p.HasExited) { throw 'the test copy exited on start' }
+    if (Test-Path (Join-Path $dir 'settings.json.bad')) { Stop-Process -Id $p.Id -Force; throw 'the test settings were rejected, so defaults (with real apps on) applied' }
+    $p
+}
+function Stop-Copy($p) { if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(5000) | Out-Null } }
+
+$oldData = $env:VIBESHIFT_DATA
+$env:VIBESHIFT_DATA = $dir
+$vs = $null
+try {
+    'Starting up, already in gaming mode'
+    Write-Settings
+    [ordered]@{ StartedUtc = [DateTime]::UtcNow.AddMinutes(-1).ToString('o'); Automatic = $false; Closed = @(); ClosedEntryIds = @() } |
+        ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
+    $vs = Start-Copy
+    Start-Sleep 8
+    Check 'it starts, stays in the tray, and says which build it is' (-not $vs.HasExited -and $vs.MainWindowHandle -eq 0 -and (Logged ' started') -and (Logged 'Started in gaming mode'))
+    if (Logged 'Game running:') {
+        $played = @((Get-Content (Join-Path $dir 'settings.json') -Raw | ConvertFrom-Json).GamesPlayed.PSObject.Properties.Name)
+        "  note  a game is running: it was seen ($((Select-String -Path $log -SimpleMatch 'Game running:' | Select-Object -First 1).Line -replace '^.*Game running: ', '')), noted as played: $($played -join ', ')"
+    } else { '  note  no game is running, so seeing one and noting it as played were not exercised' }
+    Stop-Copy $vs
+    Remove-Item $session, $log -ErrorAction SilentlyContinue
+
+    'Switching to gaming mode'
+    $gameApp = 'custom:' + $openMe.ToLowerInvariant()
+    Write-Settings @{ CustomApps = @($closeMe, $openMe); GameApps = @($gameApp); CloseGameAppsAfter = $true; ForceCloseSeconds = 3 }
+    $vs = Start-Copy
+    $app = Start-Process $closeMe -PassThru; $null = $app.Handle   # after the copy: it spares what was in its job before it
+    Start-Sleep 4
+    & $exe --gaming
+    Check 'the command switches the running copy to gaming mode' (Wait-Until 30 { Logged 'Gaming mode (manual)' })
+    Check '...closing the app that is switched on' ($app.WaitForExit(5000))
+    Check '...opening the game app' ((Wait-Until 15 { (Mine 'QuietGameApp').Count -eq 1 }) -and (Logged 'Game apps: opened [QuietGameApp]'))
+    $s = Get-Content $session -Raw | ConvertFrom-Json
+    Check '...and writing down that it opened it, and what the closed app held' (@($s.OpenedForGame).Count -eq 1 -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0 -and $null -ne $s.KilledGpuBytes)
+    # Not switched back: that shows a notification. The copy is ended as it is; its session file goes with its folder.
+}
+finally {
+    Stop-Copy $vs
+    Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep 2 # a game app that Explorer is still starting for the copy that has just gone
+    Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
+    if ($failed.Count -gt 0 -and (Test-Path $log)) { ''; 'log of the last check:'; Get-Content $log }
+    $env:VIBESHIFT_DATA = $oldData
+    Start-Sleep 1
+    Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+}
+''
+if ($failed.Count -gt 0) { throw "$($failed.Count) quiet check(s) failed: $($failed -join '; ')" }
+'All quiet checks passed.'
