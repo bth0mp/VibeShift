@@ -103,6 +103,12 @@ public sealed class Tray : IDisposable
         icon.BalloonTipClicked += (_, _) => ((Environment.TickCount64 <= balloonClickUntil ? balloonClick : null) ?? open)();
     }
 
+    /// <summary>
+    /// VIBESHIFT_QUIET set (to anything): notifications go to the log instead of the screen. For
+    /// tools/live/quiet-check.ps1, whose test copy must show nothing at all while a game is running.
+    /// </summary>
+    private static readonly bool Quiet = Environment.GetEnvironmentVariable("VIBESHIFT_QUIET") is { Length: > 0 };
+
     private Action? balloonClick;
     private long balloonClickUntil; // uptime (Environment.TickCount64), so a changed clock neither ends nor extends it
 
@@ -127,6 +133,11 @@ public sealed class Tray : IDisposable
     /// </param>
     public void Notify(string title, string text, Action? onClick = null, bool clickExpires = true)
     {
+        if (Quiet)
+        {
+            VibeShift.Core.State.Log.Write("Notification not shown (VIBESHIFT_QUIET): " + title);
+            return;
+        }
         balloonClick = onClick;
         balloonClickUntil = clickExpires ? Environment.TickCount64 + 30_000 : long.MaxValue;
         icon.ShowBalloonTip(5000, title, text, ToolTipIcon.None);

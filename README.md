@@ -184,7 +184,7 @@ The exe ends up in `publish\VibeShift.exe`. It isn't compressed on purpose: a co
 
 Every push to `main` is built and tested on GitHub Actions, and each run's exe can be downloaded from its Actions page for 14 days. The run also draws every page of the app in every theme, and keeps the pictures next to the exe.
 
-Changing the window? `tools\render-all.ps1` draws the same pictures on your PC, without opening anything, and fails if a page no longer draws. `tools\live\live-test.ps1` runs the checks that need a real copy running: it uses its own data folder and its own stand-in apps, never your settings, and refuses to start while a game is running. `tools\live\quiet-check.ps1` is the part of that which opens no window and shows no notification (only a second tray icon while it runs), for when a game is running.
+Changing the window? `tools\render-all.ps1` draws the same pictures on your PC, without opening anything, and fails if a page no longer draws. `tools\live\live-test.ps1` runs the checks that need a real copy running: it uses its own data folder and its own stand-in apps, never your settings, and refuses to start while a game is running. `tools\live\quiet-check.ps1` is the part of that which opens no window and shows no notification (only a second tray icon while it runs), for when a game is running: its copy runs with `VIBESHIFT_QUIET` set, which sends VibeShift's notifications to the log instead of the screen.
 
 Releases after 1.8.0 are built the same way, on a clean GitHub runner rather than a PC: pushing a `v*` tag builds and tests the exe, records signed build provenance, and attaches it to a draft release. To check that a downloaded `VibeShift.exe` was built from this repo, run:
 

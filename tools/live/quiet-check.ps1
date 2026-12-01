@@ -1,8 +1,9 @@
 # Checks on a real running copy that show NOTHING on screen, so they are safe to run while a game is running, when
 # live-test.ps1 refuses to: no window, no notification, no keystrokes. An isolated copy sits in the tray only (its own
-# data folder, every built-in row off, no automatic switching, no hotkeys), and its stand-in apps have no window.
-# What it can't cover, because VibeShift announces it: switching back to vibe coding (a notification), and anything
-# in the window itself. Run after `dotnet build VibeShift.sln -c Release`, with Windows PowerShell 5.1.
+# data folder, every built-in row off, no automatic switching, no hotkeys), its stand-in apps have no window, and
+# VIBESHIFT_QUIET makes it write its notifications to the log instead of showing them.
+# What it can't cover: anything in the window itself, and what clicking a notification does.
+# Run after `dotnet build VibeShift.sln -c Release`, with Windows PowerShell 5.1.
 # It cleans up after itself, also on Ctrl+C. If its console is closed mid-run it can't: then end the VibeShift.exe
 # with a second tray icon, and any QuietCloser.exe / QuietGameApp.exe, and delete %TEMP%\vibeshift-quiet-*.
 $ErrorActionPreference = 'Stop'
@@ -56,7 +57,9 @@ function Start-Copy {
 function Stop-Copy($p) { if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(5000) | Out-Null } }
 
 $oldData = $env:VIBESHIFT_DATA
+$oldQuiet = $env:VIBESHIFT_QUIET
 $env:VIBESHIFT_DATA = $dir
+$env:VIBESHIFT_QUIET = '1'
 $vs = $null
 try {
     'Starting up, already in gaming mode'
@@ -90,7 +93,20 @@ try {
     $s = & $read
     # (The closed app's graphics memory is written too, but a stand-in holds none, so there is nothing to check it against.)
     Check '...and writing down that it opened it, and the RAM the closed app held' ($wrote -and $s.OpenedForGame[0] -eq $gameApp -and $s.KilledBytes -gt 0)
-    # Not switched back: that shows a notification. The copy is ended as it is; its session file goes with its folder.
+    Show-Log
+
+    'Switching back'
+    # Game apps are closed again on the way back (that is switched on above), unless a game is still running.
+    Wait-Until 8 { Logged 'Game running:' } | Out-Null
+    $gameOn = Logged 'Game running:'
+    & $exe --coding
+    Check 'the command switches back, reopening the app it closed' ((Wait-Until 40 { Logged 'Vibe coding mode: opened 1 of 1' }) -and (Wait-Until 15 { (Mine 'QuietCloser').Count -eq 1 }) -and (Wait-Until 5 { -not (Test-Path $session) }))
+    if ($gameOn) {
+        Check '...leaving the game app open, because a game is still running' ((Logged 'Game apps: left open, a game is still running') -and (Mine 'QuietGameApp').Count -eq 1)
+    } else {
+        Check '...closing the game app it had opened' ((Logged 'Game apps: closed [QuietGameApp]') -and (Wait-Until 10 { (Mine 'QuietGameApp').Count -eq 0 }))
+    }
+    Check '...and its notification goes to the log, not the screen' (Wait-Until 5 { Logged 'Notification not shown (VIBESHIFT_QUIET): Back to vibe coding' })
     Show-Log
     Stop-Copy $vs
     Mine 'QuietCloser' | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -130,6 +146,23 @@ try {
     $vs = Start-Copy
     & $exe --play
     Check '--play switches to gaming mode, then starts the game' ((Wait-Until 30 { Logged 'Play: launched QuietGameApp' }) -and (Test-Path $session) -and (Wait-Until 10 { (Mine 'QuietGameApp').Count -eq 1 }))
+    Show-Log
+    Stop-Copy $vs
+    Start-Sleep 2
+    Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
+    Remove-Item $session, $log -ErrorAction SilentlyContinue
+
+    'A command on gaming mode left over from before the last sign-out'
+    # Such a session switches back by itself about 10 seconds after VibeShift starts: whatever was being played is
+    # certainly closed. --play says a game is about to start, so it must stay in gaming mode, and must not reopen
+    # everything first and close it again. (With a real game running nothing would switch back anyway.)
+    Write-Settings @{ MyGames = @($openMe); PlayGame = 'exe:' + $openMe.ToLowerInvariant(); ReturnWhenGameCloses = $true }
+    [ordered]@{ StartedUtc = [DateTime]::new(2000, 1, 1, 0, 0, 0, [DateTimeKind]::Utc).ToString('o'); Automatic = $false; Closed = @(); ClosedEntryIds = @() } |
+        ConvertTo-Json -Depth 5 | Set-Content $session -Encoding UTF8
+    $vs = Start-Process $exe -ArgumentList '--play' -PassThru; $null = $vs.Handle
+    Check 'started with --play, it starts the game and stays in the tray' ((Wait-Until 40 { Logged 'Play: launched QuietGameApp' }) -and -not $vs.HasExited -and $vs.MainWindowHandle -eq 0)
+    Start-Sleep 14
+    Check '...and stays in gaming mode: no switch back before or after' ((Logged 'from before the last sign-out') -and -not (Logged 'Vibe coding mode') -and (Test-Path $session))
 }
 finally {
     Stop-Copy $vs
@@ -138,6 +171,7 @@ finally {
     Mine 'QuietGameApp' | Stop-Process -Force -ErrorAction SilentlyContinue
     Show-Log
     $env:VIBESHIFT_DATA = $oldData
+    $env:VIBESHIFT_QUIET = $oldQuiet
     Start-Sleep 1
     Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
 }
